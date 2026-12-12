@@ -6,6 +6,7 @@ import fs from 'fs';
 const src = fs.readFileSync('gravity-flip.html', 'utf8');
 let out = src
   .replace('function loop(now) {', 'function loop(now) {\n    if (window.__manual) return;')
+  .replace(/if \(state === S\.PLAY\) \{(\s*\/\/ HUD minimal)/, 'if (state === S.PLAY && !window.__noHud) {$1')
   .replace('function die() {', 'function die() {\n    if (window.__god) { window.__dead = true; return; }');
 const i = out.lastIndexOf('requestAnimationFrame(loop);');
 out = out.slice(0, i) + 'window.__ev = (s) => eval(s);\n  ' + out.slice(i);

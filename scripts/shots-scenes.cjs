@@ -93,4 +93,32 @@ module.exports = {
     await step(30);
     await shot('levels');
   },
+
+  // 8. imagine pentru evenimentul din Play (FARA TEXT): Mos Craciun mare in scena de joc
+  async event({ page, ev, step, shot }) {
+    await page.evaluate(() => { window.__noHud = true; });
+    await ev(clean(520));
+    await ev(`save.skin = 'mos'; 0`);
+    await step(40);
+    await ev(`doFlip(); 0`);
+    await step(10);
+    await ev(`
+      obstacles = [
+        {type:'spike', x: 40, ceil:false}, {type:'spike', x: 74, ceil:false},
+        {type:'spike', x: 330, ceil:true}, {type:'spike', x: 364, ceil:true}, {type:'spike', x: 398, ceil:true},
+        {type:'spike', x: 860, ceil:false}, {type:'spike', x: 894, ceil:false},
+      ];
+      coins = [];
+      for (let k=0;k<14;k++){ const a=k/14*Math.PI*2; coins.push({x: 652+Math.cos(a)*190, y: 270+Math.sin(a)*150, taken:false, rare: k%5===0}); }
+      for (let k=0;k<40;k++) burst(652, 270, ['#ff4444','#ffffff','#ffd700'][k%3], 1);
+      0`);
+    await step(6);
+    await ev(`
+      ctx.save(); ctx.translate(600, 270);
+      ctx.shadowBlur = 70; ctx.shadowColor = '#ff3355';
+      drawCharCentered(CHARS.find(c => c.id === 'mos'), 170, 1);
+      ctx.restore(); 0`);
+    await shot('event-santa');
+    await page.evaluate(() => { window.__noHud = false; });
+  },
 };
