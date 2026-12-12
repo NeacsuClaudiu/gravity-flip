@@ -98,7 +98,24 @@
     { id: 'curcubeu',  name: 'Rainbow',   rarity: 2, season: null, trail: () => 'hsl(' + Math.floor((tNow * 120) % 360) + ',100%,65%)' },
     { id: 'dovleac',   name: 'Pumpkin',   rarity: 2, season: 10,   trail: () => '#ff7518' },
     { id: 'mos',       name: 'Santa',     rarity: 2, season: 12,   trail: () => '#ff4444' },
+    { id: 'frog',      name: 'Frog',      rarity: 0, season: null, trail: () => '#7ddc3a' },
+    { id: 'penguin',   name: 'Penguin',   rarity: 0, season: null, trail: () => '#9fd8ff' },
+    { id: 'knight',    name: 'Knight',    rarity: 1, season: null, trail: () => '#d8dee9' },
+    { id: 'octo',      name: 'Octopus',   rarity: 1, season: null, trail: () => '#c86bff' },
+    { id: 'phoenix',   name: 'Phoenix',   rarity: 2, season: null, trail: () => '#ffb020' },
+    { id: 'void',      name: 'Black Hole', rarity: 2, season: null, trail: () => '#9b5cff' },
   ];
+  // dare (trail) - se castiga tot din Ball Claw; culoarea vine de la personaj (in afara de Rainbow)
+  const TRAILS = [
+    { id: 'basic',   name: 'Classic Trail',   rarity: 0 },
+    { id: 'bubbles', name: 'Bubble Trail',    rarity: 0 },
+    { id: 'sparks',  name: 'Spark Trail',     rarity: 0 },
+    { id: 'stars',   name: 'Star Trail',      rarity: 1 },
+    { id: 'zap',     name: 'Lightning Trail', rarity: 1 },
+    { id: 'flame',   name: 'Flame Trail',     rarity: 2 },
+    { id: 'ribbon',  name: 'Rainbow Ribbon',  rarity: 2 },
+  ];
+  const trailById = id => TRAILS.find(t => t.id === id) || TRAILS[0];
   const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
   const inSeason = c => !c.season || (new Date().getMonth() + 1) === c.season;
   const DUPE_REFUND = [40, 90, 300];
@@ -291,6 +308,88 @@
         ctx.fillStyle = '#141428'; ctx.fillRect(-5.5*u, -5.5*u, 2*u, 2*u); ctx.fillRect(4.5*u, -5.5*u, 2*u, 2*u);
         break;
       }
+      case 'frog': {
+        ctx.fillStyle = '#4caf2a'; roundRect(-h, -h + 3*u, s, s - 3*u, 6*u); ctx.fill();
+        ctx.fillStyle = '#7ddc3a';
+        ctx.beginPath(); ctx.arc(-6*u, -h + 3*u, 5*u, 0, Math.PI*2); ctx.arc(6*u, -h + 3*u, 5*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-6*u, -h + 3*u, 3.2*u, 0, Math.PI*2); ctx.arc(6*u, -h + 3*u, 3.2*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#05060f'; ctx.fillRect(-7*u, -h + 2*u, 2*u, 2.6*u); ctx.fillRect(5*u, -h + 2*u, 2*u, 2.6*u);
+        ctx.strokeStyle = '#1f5a12'; ctx.lineWidth = 1.6*u;
+        ctx.beginPath(); ctx.moveTo(-8*u, 4*u); ctx.quadraticCurveTo(0, 10*u, 8*u, 4*u); ctx.stroke();
+        ctx.fillStyle = '#ff8fb1'; ctx.fillRect(-10*u, 1*u, 3*u, 2*u); ctx.fillRect(7*u, 1*u, 3*u, 2*u);
+        break;
+      }
+      case 'penguin': {
+        ctx.fillStyle = '#1b2233'; roundRect(-h, -h, s, s, 7*u); ctx.fill();
+        ctx.fillStyle = '#f2f6ff';
+        ctx.beginPath(); ctx.ellipse(0, 3*u, 9*u, 11*u, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#05060f'; ctx.fillRect(-5*u, -6*u, 3*u, 3.5*u); ctx.fillRect(2*u, -6*u, 3*u, 3.5*u);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-4.2*u, -5.4*u, 1.2*u, 1.2*u); ctx.fillRect(2.8*u, -5.4*u, 1.2*u, 1.2*u);
+        ctx.fillStyle = '#ffa31a';
+        ctx.beginPath(); ctx.moveTo(-3*u, -1.5*u); ctx.lineTo(3*u, -1.5*u); ctx.lineTo(0, 2.5*u); ctx.closePath(); ctx.fill();
+        ctx.fillRect(-7*u, h - 2*u, 5*u, 2*u); ctx.fillRect(2*u, h - 2*u, 5*u, 2*u);
+        break;
+      }
+      case 'knight': {
+        ctx.fillStyle = '#e8384f';
+        ctx.beginPath(); ctx.moveTo(-2*u, -h); ctx.quadraticCurveTo(6*u, -h - 9*u, 11*u, -h - 4*u); ctx.quadraticCurveTo(5*u, -h - 3*u, 3*u, -h); ctx.closePath(); ctx.fill();
+        const kg = ctx.createLinearGradient(-h, 0, h, 0);
+        kg.addColorStop(0, '#8d99ae'); kg.addColorStop(0.5, '#eef2f7'); kg.addColorStop(1, '#7b8798');
+        ctx.fillStyle = kg; roundRect(-h, -h, s, s, 5*u); ctx.fill();
+        ctx.fillStyle = '#1b2233'; ctx.fillRect(-11*u, -4*u, 22*u, 5*u);
+        ctx.fillStyle = '#00e5ff'; ctx.fillRect(-8*u, -2.6*u, 4*u, 2*u); ctx.fillRect(4*u, -2.6*u, 4*u, 2*u);
+        ctx.fillStyle = '#5c667a';
+        for (let i = -2; i <= 2; i++) ctx.fillRect(i*4*u - 0.8*u, 4*u, 1.6*u, 7*u);
+        break;
+      }
+      case 'octo': {
+        ctx.fillStyle = '#a347e6';
+        for (let i = 0; i < 4; i++) {
+          const tx = -10*u + i * 6.6*u, wv = Math.sin(tNow * 6 + i) * 2*u;
+          ctx.beginPath(); ctx.moveTo(tx - 2.6*u, 2*u); ctx.quadraticCurveTo(tx + wv, h + 2*u, tx + 2.6*u + wv, h + 5*u);
+          ctx.lineTo(tx + 2.6*u, 2*u); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#c86bff';
+        ctx.beginPath(); ctx.ellipse(0, -3*u, h, 12*u, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-5*u, -4*u, 4*u, 0, Math.PI*2); ctx.arc(5*u, -4*u, 4*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#05060f';
+        ctx.beginPath(); ctx.arc(-4.4*u, -3.4*u, 2*u, 0, Math.PI*2); ctx.arc(5.6*u, -3.4*u, 2*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath(); ctx.arc(-7*u, -11*u, 3*u, 0, Math.PI*2); ctx.fill();
+        break;
+      }
+      case 'phoenix': {
+        const flap = Math.sin(tNow * 10) * 3*u;
+        ctx.fillStyle = '#ff5a1f';
+        ctx.beginPath(); ctx.moveTo(-h + 2*u, -2*u); ctx.lineTo(-h - 9*u, -10*u - flap); ctx.lineTo(-h - 5*u, 2*u); ctx.lineTo(-h - 10*u, 6*u - flap); ctx.lineTo(-h + 2*u, 6*u); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(h - 2*u, -2*u); ctx.lineTo(h + 9*u, -10*u - flap); ctx.lineTo(h + 5*u, 2*u); ctx.lineTo(h + 10*u, 6*u - flap); ctx.lineTo(h - 2*u, 6*u); ctx.closePath(); ctx.fill();
+        const pg = ctx.createLinearGradient(0, h, 0, -h);
+        pg.addColorStop(0, '#ff2d2d'); pg.addColorStop(0.6, '#ff9a1a'); pg.addColorStop(1, '#ffe14d');
+        ctx.fillStyle = pg; roundRect(-h, -h, s, s, 6*u); ctx.fill();
+        ctx.fillStyle = '#ffe14d';
+        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i*5*u - 2*u, -h); ctx.lineTo(i*5*u, -h - 6*u - (i === 0 ? 2*u : 0)); ctx.lineTo(i*5*u + 2*u, -h); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle = '#3a0a00'; ctx.fillRect(-7*u, -4*u, 4*u, 4*u); ctx.fillRect(3*u, -4*u, 4*u, 4*u);
+        ctx.fillStyle = '#ffe14d';
+        ctx.beginPath(); ctx.moveTo(-2.5*u, 2*u); ctx.lineTo(2.5*u, 2*u); ctx.lineTo(0, 6*u); ctx.closePath(); ctx.fill();
+        break;
+      }
+      case 'void': {
+        ctx.save();
+        ctx.rotate(tNow * 2.5);
+        for (let i = 0; i < 3; i++) {
+          ctx.strokeStyle = ['#9b5cff', '#ff2d95', '#00e5ff'][i]; ctx.lineWidth = 2.4*u;
+          ctx.beginPath(); ctx.ellipse(0, 0, h + 3*u - i*2*u, 6*u + i*2*u, i * Math.PI / 3, 0.2, Math.PI * 1.3); ctx.stroke();
+        }
+        ctx.restore();
+        const vg = ctx.createRadialGradient(0, 0, 2*u, 0, 0, 11*u);
+        vg.addColorStop(0, '#000000'); vg.addColorStop(0.7, '#05010d'); vg.addColorStop(1, '#5a2aa8');
+        ctx.fillStyle = vg;
+        ctx.beginPath(); ctx.arc(0, 0, 11*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-5*u, -3*u, 3*u, 3*u); ctx.fillRect(2*u, -3*u, 3*u, 3*u);
+        break;
+      }
       default: // cub
         body(ch.trail(gd));
         eyes('#05060f', -7*u);
@@ -334,15 +433,18 @@
   special('sp_legend', 'Own a LEGENDARY character',               500, (st, sv) => sv.unlocked.some(id => charById(id).rarity === 2));
   special('sp_allcom', 'Own all common characters',               200, (st, sv) => CHARS.filter(c => c.rarity === 0).every(c => sv.unlocked.includes(c.id)));
   special('sp_allrar', 'Own all rare characters',                 400, (st, sv) => CHARS.filter(c => c.rarity === 1).every(c => sv.unlocked.includes(c.id)));
+  tiered('bo', v => 'Defeat ' + v + (v === 1 ? ' boss' : ' bosses'), [1, 5, 20, 60],                       [100, 250, 600, 1500], st => st.bosses || 0);
+  special('sp_world2', 'Clear World 2 (level 60)',                1500, (st, sv) => !!sv.lvl.stars[60]);
+  special('sp_trail3', 'Own 3 trails',                            150, (st, sv) => (sv.trails || []).length >= 4);
 
   // ---------- SALVARE ----------
   function freshStats() {
     return { totalDist: 0, totalCoins: 0, totalFlips: 0, runs: 0, rareCoins: 0, powerups: 0, portals: 0,
       bestScore: 0, bestRunDist: 0, bestRunCoins: 0, crates: 0,
-      noPowerRun: false, noFlipRun: false, earlyDeath: false, tripleRare: false, portalSurvived: false, dailyPlayed: false };
+      noPowerRun: false, noFlipRun: false, earlyDeath: false, tripleRare: false, portalSurvived: false, dailyPlayed: false, bosses: 0 };
   }
   let save = {
-    v: 2, best: 0, wallet: 0, skin: 'cub', unlocked: ['cub'], sound: true, noAds: false, freeClaw: '',
+    v: 2, best: 0, wallet: 0, skin: 'cub', unlocked: ['cub'], trails: ['basic'], trail: 'basic', sound: true, noAds: false, freeClaw: '',
     name: 'Player' + (1000 + Math.floor(Math.random() * 9000)),
     m: { dist: { t: 0, p: 0 }, coins: { t: 0, p: 0 }, flips: { t: 0, p: 0 } },
     ach: [], stats: freshStats(),
@@ -404,6 +506,9 @@
         if (!save.stats) save.stats = freshStats();
         if (!save.ach) save.ach = [];
         if (!save.lvl) save.lvl = { max: 1, stars: {} };
+        if (save.lvl.stars[30] && save.lvl.max < 31) save.lvl.max = 31; // lumea 2 noua
+        if (!save.trails) save.trails = ['basic'];
+        if (!save.trail) save.trail = 'basic';
         best = save.best;
       }
     } catch (e) {}
@@ -548,7 +653,7 @@
 
   // ---------- STATE ----------
   const S = { MENU: 0, PLAY: 1, DEAD: 2, ACH: 3, CRATE: 4, LVL: 5, LVLDONE: 6 };
-  const LVL_COUNT = 30;
+  const LVL_COUNT = 60; // lumea 1: 1-30, lumea 2: 31-60
   const lvlLenM = n => 350 + n * 60; // lungimea nivelului in metri
   let state = S.MENU;
   let best = 0;
@@ -561,7 +666,7 @@
   let crateParts = null; // particulele exploziei
   const CRATE_T = 4.9; // durata animatiei claw machine (cu suspans pe piedestal)
   let mode = 'endless', lvlN = 1, lbTop = null, lbRank = 0;
-  let lvlZones = null, lvlDoneZones = null;
+  let lvlZones = null, lvlDoneZones = null, lvlArrows = null, lvlPage = 0;
   let lvlCoinsSpawned = 0, lvlStars = 0, lvlReward = [];
 
   let player, obstacles, coins, powerups, portals, particles, trail;
@@ -569,6 +674,7 @@
   let spawnTimer, portalTimer, shake, flashT, tNow = 0;
   let magnetT, slowmoT, shield, goldRushT, goldSpawnT, goldPhase, puBag = [];
   let combo, comboT;
+  let boss = null, bossMsg = '', bossMsgT = 0, nextBossD = 0;
   let effect, effectT;
   let runTime, runPower, runRare, runPortals, runPortalSurv;
   // revive / 2x coins (rewarded) + contorizare pe segmente ca revive-ul sa nu dubleze statisticile
@@ -583,7 +689,8 @@
     else rng = null;
     player = { x: 90, y: 0, vy: 0, grounded: true, inv: 0 };
     obstacles = []; coins = []; powerups = []; portals = []; particles = []; trail = [];
-    speed = TUNE.baseSpeed + (mode === 'level' ? lvlN * 8 : 0);
+    // lumea 2 creste mai lent viteza (are deja obstacole mai grele)
+    speed = TUNE.baseSpeed + (mode === 'level' ? Math.min(lvlN, 30) * 8 + Math.max(0, lvlN - 30) * 5 : 0);
     lvlCoinsSpawned = 0;
     dist = 0; coinCount = 0; coinPoints = 0; flips = 0;
     gravDir = 1;
@@ -597,6 +704,7 @@
     runRevived = false; runDoubled = false; runCounted = false;
     bankedM = 0; bankedCoins = 0; bankedFlips = 0; bankedRare = 0; bankedPower = 0; bankedPortals = 0;
     lbTop = null; lbRank = 0;
+    boss = null; bossMsgT = 0; nextBossD = 15000;
     player.y = H - TUNE.floorH - TUNE.playerSize;
   }
 
@@ -623,18 +731,25 @@
     save.stats.crates++;
     const roll = Math.random();
     const rarity = roll < 0.70 ? 0 : roll < 0.995 ? 1 : 2;
-    const pool = CHARS.filter(c => c.rarity === rarity && inSeason(c));
+    // capsula contine un personaj SAU o dara (aceeasi raritate); dara 'basic' o ai din start
+    const pool = CHARS.filter(c => c.rarity === rarity && inSeason(c))
+      .concat(TRAILS.filter(t => t.rarity === rarity && t.id !== 'basic'));
     const ch = pool[Math.floor(Math.random() * pool.length)];
-    const dupe = save.unlocked.includes(ch.id);
+    const isTrail = TRAILS.includes(ch);
+    if (!save.trails) save.trails = ['basic'];
+    const dupe = isTrail ? save.trails.includes(ch.id) : save.unlocked.includes(ch.id);
     let refund = 0;
     if (dupe) { refund = DUPE_REFUND[rarity]; save.wallet += refund; }
-    else {
+    else if (isTrail) {
+      save.trails.push(ch.id);
+      save.trail = ch.id;                // echipare automata
+    } else {
       save.unlocked.push(ch.id);
       save.skin = ch.id;                 // echipare automata
       selChar = CHARS.indexOf(ch);       // panoul din meniu sare pe personajul nou
     }
     const PAL = ['#ff2d95', '#00e5ff', '#7CFC00', '#ffd700', '#ff8c00', '#b026ff', '#4d9fff', '#00ff9d'];
-    crateResult = { ch, dupe, refund, capCol: PAL[Math.floor(Math.random() * PAL.length)] };
+    crateResult = { ch, isTrail, dupe, refund, capCol: PAL[Math.floor(Math.random() * PAL.length)] };
     if (isCG && rarity === 2 && !dupe) { try { CG.game.happytime(); } catch (e) {} }
     crateAnimT = 0;
     crateFx = { grab: false, drop: false, open: false, reveal: false };
@@ -655,9 +770,15 @@
       else sfx('deny');
       return true;
     }
+    if (inZone(x, y, menuZones.trail)) {
+      const own = TRAILS.filter(t => (save.trails || ['basic']).includes(t.id));
+      const i = own.findIndex(t => t.id === (save.trail || 'basic'));
+      save.trail = own[(i + 1) % own.length].id; persist(); sfx(own.length > 1 ? 'buy' : 'deny');
+      return true;
+    }
     if (inZone(x, y, menuZones.crate)) { openCrate(); return true; }
     if (inZone(x, y, menuZones.daily)) { state = S.PLAY; reset('daily'); return true; }
-    if (inZone(x, y, menuZones.levels)) { state = S.LVL; sfx('coin'); return true; }
+    if (inZone(x, y, menuZones.levels)) { lvlPage = save.lvl.max > 30 ? 1 : 0; state = S.LVL; sfx('coin'); return true; }
     if (inZone(x, y, menuZones.ach))   { achPage = 0; state = S.ACH; sfx('coin'); return true; }
     if (inZone(x, y, menuZones.noads)) { buyNoAds(); return true; }
     if (inZone(x, y, menuZones.freeclaw)) {
@@ -707,6 +828,7 @@
       return;
     }
     if (state === S.LVL) {
+      if (inZone(x, y, lvlArrows && lvlArrows.prev) || inZone(x, y, lvlArrows && lvlArrows.next)) { lvlPage = 1 - lvlPage; sfx('coin'); return; }
       if (lvlZones) for (const z of lvlZones) {
         if (inZone(x, y, z)) {
           if (z.n <= save.lvl.max) { state = S.PLAY; reset('level', z.n); }
@@ -747,10 +869,46 @@
   function trailColor() { return charById(save.skin).trail(gravDir); }
 
   // ---------- SPAWNING ----------
+  // sansa obstacolelor noi (rotor / bloc mobil / poarta warp). Nivelurile 1-30 NU apeleaza R() in plus,
+  // ca harta lor (cu seed) sa ramana exact aceeasi ca inainte
+  function newObsChance() {
+    if (mode === 'level') return lvlN > 30 ? 0.30 : 0;
+    return dist >= 3000 ? 0.18 : 0; // endless + daily: dupa primii 300 m
+  }
+
+  function spawnNew(px) {
+    const playH = H - 2 * TUNE.floorH;
+    const k = R();
+    if (k < 0.4) {
+      // laser rotativ: bara care se invarte in jurul unui pivot din mijloc
+      const L = playH / 2 - 10;
+      const w = (R() < 0.5 ? -1 : 1) * (1.5 + R() * 0.6);
+      obstacles.push({ type: 'rotor', x: px + L, cy: H / 2, L, len: L, a: R() * Math.PI, w, t: 0 });
+      coins.push({ x: px + L, y: TUNE.floorH + 22, taken: false, rare: false });
+      coins.push({ x: px + L, y: H - TUNE.floorH - 22, taken: false, rare: false });
+      lvlCoinsSpawned += 2;
+      return (2 * L + 60) / Math.max(260, speed);
+    } else if (k < 0.75) {
+      // blocuri-fierastrau care urca si coboara intre sine (1 sau 2, in contratimp)
+      const n = R() < 0.5 ? 1 : 2, ph = R() * Math.PI * 2, w = 2.2 + R() * 0.7;
+      for (let i = 0; i < n; i++) obstacles.push({ type: 'mover', x: px + i * 170, ph: ph + i * Math.PI, w, t: 0, sz: 34 });
+      coinLine(px + 60, R() < 0.5, 2);
+      return n === 2 ? 170 / Math.max(260, speed) : 0;
+    }
+    // poarta warp: te muta pe sina opusa; dupa ea vin tepi pe partea portii
+    const top = R() < 0.5;
+    obstacles.push({ type: 'warp', x: px, top, used: false });
+    for (let i = 0; i < 3; i++) obstacles.push({ type: 'spike', x: px + 250 + i * TUNE.spikeW, ceil: top });
+    coinLine(px + 70, !top, 4);
+    return 250 / Math.max(260, speed);
+  }
+
   // intoarce secunde EXTRA de pauza pana la urmatorul spawn (pentru obstacole lungi)
   function spawn() {
-    const r = R();
     const px = W + 60;
+    const pn = newObsChance();
+    if (pn > 0 && R() < pn) return spawnNew(px);
+    const r = R();
     if (r < 0.34) {
       const onCeil = R() < 0.5;
       const n = 1 + Math.floor(R() * 3);
@@ -843,9 +1001,20 @@
       } else if (o.type === 'laser') {
         const lHalf = o.gap / 2;
         if (x > o.x - 10 - pad && x < o.x + 10 + pad && (y < o.cy - lHalf + pad || y > o.cy + lHalf - pad)) return true;
+      } else if (o.type === 'rotor') {
+        if (Math.hypot(x - o.x, y - o.cy) < o.L + pad) return true; // tot discul maturat de bara
+      } else if (o.type === 'mover') {
+        if (Math.abs(x - (o.x + o.sz / 2)) < o.sz / 2 + pad) return true; // toata coloana pe care urca/coboara
       }
     }
     return false;
+  }
+
+  // geometria obstacolelor mobile (folosita si la coliziune, si la desen)
+  function rotorAng(o) { return o.a + o.w * o.t; }
+  function moverY(o) {
+    const amp = (H - 2 * TUNE.floorH) / 2 - o.sz / 2 - 2;
+    return H / 2 + Math.sin(o.ph + o.w * o.t) * amp; // centrul blocului
   }
 
   function spawnPortal() {
@@ -953,23 +1122,33 @@
     else player.grounded = false;
 
     trail.push({ x: player.x + TUNE.playerSize/2, y: player.y + TUNE.playerSize/2, life: 0.35 });
-    for (const t of trail) t.life -= rdt;
+    // darele noi curg spre stanga odata cu lumea; cea clasica ramane ca inainte
+    const tDrift = (save.trail && save.trail !== 'basic') ? ws * dt * 0.55 : 0;
+    for (const t of trail) { t.life -= rdt; t.x -= tDrift; }
     trail = trail.filter(t => t.life > 0);
 
-    spawnTimer -= dt;
+    // boss: nivelurile multiplu de 10 (ultimele 40%) si endless la fiecare 1500 m
+    if (!boss) {
+      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity);
+      else if (mode === 'endless' && dist >= nextBossD) { startBoss(15); nextBossD = dist + 15000; }
+    }
+    if (boss) updateBoss(dt);
+    if (bossMsgT > 0) bossMsgT -= rdt;
+
+    if (!boss) spawnTimer -= dt;
     if (spawnTimer <= 0) {
       let extra = 0;
       if (mode !== 'level' || lvlPx - dist > 650) extra = spawn() || 0; // zona libera inainte de finish
       spawnTimer = TUNE.minGapTime + 160 / ws + R() * 0.32 + extra;
     }
 
-    portalTimer -= dt;
+    if (!boss) portalTimer -= dt;
     if (portalTimer <= 0) {
       spawnPortal();
       portalTimer = rand(TUNE.portalEvery[0], TUNE.portalEvery[1]);
     }
 
-    for (const o of obstacles) o.x -= ws * dt;
+    for (const o of obstacles) { o.x -= ws * dt; if (o.t !== undefined) o.t += dt; }
     for (const c of coins) c.x -= ws * dt;
     for (const p of powerups) p.x -= ws * dt;
     for (const p of portals) { p.x -= ws * dt; p.a += rdt * 4; }
@@ -1018,8 +1197,37 @@
 
     const pbox = { x: player.x + 4, y: player.y + 4, w: TUNE.playerSize - 8, h: TUNE.playerSize - 8 };
     for (const o of obstacles) {
+      if (o.type === 'warp') {
+        // poarta warp: daca treci prin jumatatea ei, esti mutat pe sina opusa
+        const inHalf = o.top ? player.y + TUNE.playerSize / 2 < H / 2 : player.y + TUNE.playerSize / 2 >= H / 2;
+        if (!o.used && inHalf && pbox.x + pbox.w > o.x - 8 && pbox.x < o.x + 8) {
+          o.used = true;
+          burst(player.x + TUNE.playerSize / 2, player.y + TUNE.playerSize / 2, '#00ff9d', 18);
+          player.y = H - player.y - TUNE.playerSize;
+          gravDir *= -1; flips++;
+          player.vy = gravDir * 60; player.grounded = false;
+          pbox.y = player.y + 4;
+          flashT = 0.15; sfx('portal');
+          burst(player.x + TUNE.playerSize / 2, player.y + TUNE.playerSize / 2, '#00ff9d', 18);
+        }
+        continue;
+      }
+      if (o.type === 'rotor') {
+        // bara rotativa: puncte esantionate pe bara vs. cutia jucatorului
+        const ang = rotorAng(o), ca = Math.cos(ang), sa = Math.sin(ang);
+        let hitR = false;
+        for (let d = -o.L; d <= o.L; d += 7) {
+          const qx = o.x + ca * d, qy = o.cy + sa * d;
+          if (qx > pbox.x - 4 && qx < pbox.x + pbox.w + 4 && qy > pbox.y - 4 && qy < pbox.y + pbox.h + 4) { hitR = true; break; }
+        }
+        if (hitR && takeHit()) return;
+        continue;
+      }
       let boxes;
-      if (o.type === 'spike') {
+      if (o.type === 'mover') {
+        const my = moverY(o), m = 5;
+        boxes = [{ x: o.x + m, y: my - o.sz / 2 + m, w: o.sz - 2 * m, h: o.sz - 2 * m }];
+      } else if (o.type === 'spike') {
         boxes = [o.ceil
           ? { x: o.x + 6, y: TUNE.floorH, w: TUNE.spikeW - 12, h: TUNE.spikeH - 6 }
           : { x: o.x + 6, y: H - TUNE.floorH - TUNE.spikeH + 6, w: TUNE.spikeW - 12, h: TUNE.spikeH - 6 }];
@@ -1067,19 +1275,9 @@
         }
         hitObs = true; break;
       }
-      if (hitObs) {
-        if (player.inv > 0) continue;
-        if (shield) {
-          shield = false;
-          player.inv = 1.2;
-          shake = 8; flashT = 0.2;
-          sfx('shield');
-          burst(player.x + TUNE.playerSize/2, player.y + TUNE.playerSize/2, '#00ff9d', 16);
-          continue;
-        }
-        return die();
-      }
+      if (hitObs && takeHit()) return;
     }
+    if (boss && updateBossHits(pbox)) return;
 
     const ccx = player.x + TUNE.playerSize/2, ccy = player.y + TUNE.playerSize/2;
     for (const c of coins) {
@@ -1124,6 +1322,85 @@
 
     if (shake > 0) shake -= rdt * 30;
     if (flashT > 0) flashT -= rdt;
+  }
+
+  // lovitura: invulnerabil -> nimic; scut -> il consuma; altfel moarte. true = runda s-a terminat
+  function takeHit() {
+    if (player.inv > 0) return false;
+    if (shield) {
+      shield = false;
+      player.inv = 1.2;
+      shake = 8; flashT = 0.2;
+      sfx('shield');
+      burst(player.x + TUNE.playerSize/2, player.y + TUNE.playerSize/2, '#00ff9d', 16);
+      return false;
+    }
+    die();
+    return true;
+  }
+
+  // ---------- BOSS: SENTINEL ----------
+  // nivelurile 10/20/.../60 (ultimele 40% din nivel) + in endless la fiecare 1500 m (15 s).
+  // In timpul luptei nu mai apar obstacole; boss-ul trage cu raza pe jumatatea ta de ecran
+  // (avertizare 1 s) si cu orbite pe sina ta - supravietuiesti schimband gravitatia la timp.
+  const BOSS_X = () => W - 78;
+  function startBoss(dur) {
+    boss = { t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [], dying: 0 };
+    bossMsg = 'WARNING: SENTINEL'; bossMsgT = 2.2;
+    sfx('portal'); shake = 6;
+  }
+  function bossDefeated() {
+    if (!boss) return;
+    burst(BOSS_X(), boss.y, '#ff2d95', 40); burst(BOSS_X(), boss.y, '#ffd700', 30);
+    sfx('boom'); shake = 12;
+    save.stats.bosses = (save.stats.bosses || 0) + 1;
+    if (mode !== 'level') { coinCount += 25; coinPoints += 500; bossMsg = 'SENTINEL DOWN!  +25 \u{1F7E1}'; bossMsgT = 2.4; }
+    boss = null;
+    checkAch();
+  }
+  function updateBoss(dt) {
+    const b = boss;
+    b.t += dt; b.enter = Math.min(1, b.enter + dt);
+    const amp = (H - 2 * TUNE.floorH) / 2 - 56;
+    b.y = H / 2 + Math.sin(b.t * 1.1) * amp;
+    if (b.t >= b.dur) { bossDefeated(); return; }
+    const railY = top => top ? TUNE.floorH + TUNE.playerSize / 2 : H - TUNE.floorH - TUNE.playerSize / 2;
+    const playerTop = player.y + TUNE.playerSize / 2 < H / 2;
+    if (!b.atk) {
+      b.next -= dt;
+      if (b.next <= 0 && b.dur - b.t > 2) {
+        if (R() < 0.5) b.atk = { kind: 'beam', top: playerTop, t: 0 };
+        else b.atk = { kind: 'orbs', t: 0, fired: 0 };
+      }
+    } else {
+      const a = b.atk;
+      a.t += dt;
+      if (a.kind === 'beam') {
+        if (a.t >= 1.0 && !a.sfx) { a.sfx = true; sfx('die'); shake = 5; }
+        if (a.t >= 1.45) { b.atk = null; b.next = 0.9 + R() * 0.5; }
+      } else {
+        // 3 orbite, fiecare tintita pe sina pe care esti in clipa tragerii
+        while (a.fired < 3 && a.t >= 0.45 + a.fired * 0.42) {
+          b.shots.push({ x: BOSS_X() - 30, y: railY(player.y + TUNE.playerSize / 2 < H / 2), vx: 560 + speed * 0.25 });
+          a.fired++; sfx('shield');
+        }
+        if (a.fired >= 3 && a.t >= 1.9) { b.atk = null; b.next = 0.8 + R() * 0.5; }
+      }
+    }
+    for (const s of b.shots) s.x -= s.vx * dt;
+    b.shots = b.shots.filter(s => s.x > -30);
+  }
+  function updateBossHits(pbox) {
+    const a = boss.atk;
+    if (a && a.kind === 'beam' && a.t >= 1.0) {
+      const y0 = a.top ? TUNE.floorH : H / 2 + 6, y1 = a.top ? H / 2 - 6 : H - TUNE.floorH;
+      if (pbox.y < y1 && pbox.y + pbox.h > y0 && takeHit()) return true;
+    }
+    for (const s of boss.shots) {
+      const nx = Math.max(pbox.x, Math.min(s.x, pbox.x + pbox.w)), ny = Math.max(pbox.y, Math.min(s.y, pbox.y + pbox.h));
+      if ((s.x - nx) ** 2 + (s.y - ny) ** 2 < 11 * 11) { s.x = -100; if (takeHit()) return true; }
+    }
+    return false;
   }
 
   function landFx() {
@@ -1216,6 +1493,7 @@
     runRevived = true;
     state = S.PLAY;
     obstacles = [];            // curata ecranul ca sa ai loc de reintrare
+    if (boss) { boss.atk = null; boss.shots = []; boss.next = 2.2; }
     effect = null; effectT = 0;
     gravDir = 1;
     player.y = H - TUNE.floorH - TUNE.playerSize;
@@ -1234,10 +1512,14 @@
     lvlStars = 1 + (ratio >= 0.5 ? 1 : 0) + (ratio >= 0.9 ? 1 : 0);
     const prev = save.lvl.stars[lvlN] || 0;
     lvlReward = [];
+    const wasBoss = !!boss;
+    if (boss) { save.stats.bosses = (save.stats.bosses || 0) + 1; boss = null; }
     if (prev === 0) {
       const r = 100 + lvlN * 15;
       save.wallet += r;
       lvlReward.push('Level clear  +' + r + ' \u{1F7E1}');
+      if (wasBoss) { save.wallet += 200; lvlReward.push('Boss defeated  +200 \u{1F7E1}'); }
+      if (lvlN === 30) lvlReward.push('WORLD 2 UNLOCKED!');
     }
     if (lvlStars > prev) {
       const r = 40 * (lvlStars - prev);
@@ -1246,6 +1528,7 @@
     }
     save.lvl.stars[lvlN] = Math.max(prev, lvlStars);
     if (lvlN >= save.lvl.max && lvlN < LVL_COUNT) save.lvl.max = lvlN + 1;
+    checkAch();
     persist();
   }
 
@@ -1543,6 +1826,213 @@
     ctx.restore();
   }
 
+  // laser rotativ: bara dubla cu pivot metalic in centru
+  function drawRotor(o) {
+    const ang = rotorAng(o), ca = Math.cos(ang), sa = Math.sin(ang);
+    const x0 = o.x - ca * o.L, y0 = o.cy - sa * o.L, x1 = o.x + ca * o.L, y1 = o.cy + sa * o.L;
+    ctx.save();
+    // urma discului maturat (ca sa vezi raza de actiune)
+    ctx.globalAlpha = 0.08; ctx.strokeStyle = '#ff2d55'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(o.x, o.cy, o.L, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'round';
+    ctx.shadowBlur = 18; ctx.shadowColor = '#ff2d55';
+    ctx.strokeStyle = 'rgba(255,45,85,0.45)'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = '#ff2d55'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.fillStyle = '#2a2f4a';
+    ctx.beginPath(); ctx.arc(o.x, o.cy, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#8899bb'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffd0da';
+    ctx.beginPath(); ctx.arc(o.x, o.cy, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // bloc-fierastrau care urca si coboara, cu sina verticala de ghidaj
+  function drawMover(o) {
+    const cx = o.x + o.sz / 2, cy = moverY(o), r = o.sz / 2;
+    ctx.save();
+    ctx.globalAlpha = 0.25; ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath(); ctx.moveTo(cx, TUNE.floorH); ctx.lineTo(cx, H - TUNE.floorH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.translate(cx, cy);
+    ctx.rotate(o.t * 9);
+    ctx.shadowBlur = 16; ctx.shadowColor = '#ffb300';
+    ctx.fillStyle = 'rgba(255,179,0,0.22)';
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const rr = i % 2 ? r * 0.72 : r + 3, aa = i / 16 * Math.PI * 2;
+      ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#2a2f4a';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
+
+  // poarta warp: inel verde pe jumatatea de sus/jos, sageata spre sina opusa
+  function drawWarp(o) {
+    const cy = o.top ? (TUNE.floorH + H / 2) / 2 : (H / 2 + H - TUNE.floorH) / 2;
+    const rh = (H / 2 - TUNE.floorH) / 2 - 6;
+    const pulse = 0.8 + 0.2 * Math.sin(tNow * 8);
+    ctx.save();
+    ctx.globalAlpha = o.used ? 0.3 : 1;
+    ctx.shadowBlur = 18; ctx.shadowColor = '#00ff9d';
+    ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(o.x, cy, 13, rh, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,255,157,' + (0.12 * pulse).toFixed(3) + ')';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // sageti spre sina opusa
+    ctx.fillStyle = '#b9ffe2';
+    const dir = o.top ? 1 : -1;
+    for (let i = 0; i < 2; i++) {
+      const ay = cy + dir * (i * 16 - 8 + ((tNow * 30) % 16));
+      ctx.beginPath(); ctx.moveTo(o.x - 6, ay - dir * 4); ctx.lineTo(o.x + 6, ay - dir * 4); ctx.lineTo(o.x, ay + dir * 4); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // nava boss-ului + atacurile ei
+  function drawBoss() {
+    const b = boss, bx = BOSS_X() + (1 - b.enter) * 160, by = b.y;
+    const a = b.atk;
+    ctx.save();
+    if (a && a.kind === 'beam') {
+      const y0 = a.top ? TUNE.floorH : H / 2 + 6, y1 = a.top ? H / 2 - 6 : H - TUNE.floorH;
+      if (a.t < 1.0) {
+        // avertizare: banda care clipeste
+        ctx.globalAlpha = 0.10 + 0.12 * (Math.sin(a.t * 26) > 0 ? 1 : 0);
+        ctx.fillStyle = '#ff2d55'; ctx.fillRect(0, y0, W, y1 - y0);
+        ctx.globalAlpha = 0.9;
+        neonText('!', W / 2, (y0 + y1) / 2 + 12, 34, '#ff2d55');
+      } else {
+        const f = 1 - Math.min(1, (a.t - 1.0) / 0.45);
+        ctx.globalAlpha = 0.35 + 0.5 * f;
+        ctx.shadowBlur = 24; ctx.shadowColor = '#ff2d95';
+        ctx.fillStyle = '#ff2d95'; ctx.fillRect(0, y0, bx, y1 - y0);
+        ctx.globalAlpha = 0.9 * f; ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, (y0 + y1) / 2 - 3, bx, 6);
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    }
+    for (const s of b.shots) {
+      ctx.shadowBlur = 14; ctx.shadowColor = '#ff2d95';
+      ctx.fillStyle = '#ff2d95';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    // corpul navei: hexagon cu ochi care urmareste jucatorul
+    ctx.translate(bx, by);
+    ctx.shadowBlur = 22; ctx.shadowColor = '#b026ff';
+    ctx.fillStyle = '#1a0f33';
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const aa = i / 6 * Math.PI * 2 + Math.PI / 6; ctx.lineTo(Math.cos(aa) * 44, Math.sin(aa) * 44); }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#b026ff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.shadowBlur = 0;
+    // aripi/tunuri
+    ctx.fillStyle = '#ff2d95';
+    ctx.fillRect(-62, -30, 26, 8); ctx.fillRect(-62, 22, 26, 8);
+    const charge = a ? Math.min(1, a.t / 1.0) : 0;
+    const ex = player.x - bx, ey = player.y + TUNE.playerSize / 2 - by, ed = Math.hypot(ex, ey) || 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = a ? 'rgb(255,' + Math.floor(45 + 150 * (1 - charge)) + ',85)' : '#ff2d55';
+    ctx.beginPath(); ctx.arc(ex / ed * 7, ey / ed * 7, 8 + charge * 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#05060f';
+    ctx.beginPath(); ctx.arc(ex / ed * 8, ey / ed * 8, 3.5, 0, Math.PI * 2); ctx.fill();
+    // flacari de propulsie
+    ctx.fillStyle = 'rgba(0,229,255,0.7)';
+    const fl = 10 + Math.sin(tNow * 30) * 4;
+    ctx.beginPath(); ctx.moveTo(40, -12); ctx.lineTo(40 + fl, 0); ctx.lineTo(40, 12); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // dara din spatele personajului, in stilul ales (pts: {x,y,life} cu life 0..0.35)
+  function drawTrailFx(pts, style, col, k) {
+    ctx.save();
+    const n = pts.length;
+    if (style === 'zap' && n > 2) {
+      ctx.shadowBlur = 12; ctx.shadowColor = col;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5 * k; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const t = pts[i], j = (i % 2 ? 1 : -1) * 7 * k * Math.min(1, t.life * 4) * (0.5 + 0.5 * Math.sin(tNow * 40 + i));
+        if (i === 0) ctx.moveTo(t.x, t.y + j); else ctx.lineTo(t.x, t.y + j);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1 * k; ctx.stroke();
+    } else if (style === 'ribbon' && n > 1) {
+      ctx.lineCap = 'round';
+      for (let i = 1; i < n; i++) {
+        const a = pts[i - 1], b = pts[i];
+        ctx.globalAlpha = Math.min(1, b.life * 3);
+        ctx.strokeStyle = 'hsl(' + Math.floor((i * 14 + tNow * 200) % 360) + ',100%,62%)';
+        ctx.lineWidth = 14 * k * b.life * 2.6;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const t = pts[i], L = t.life;
+        ctx.globalAlpha = Math.min(1, L * 1.6);
+        if (style === 'bubbles') {
+          if (i % 3) continue;
+          ctx.strokeStyle = col; ctx.lineWidth = 1.6 * k;
+          ctx.beginPath(); ctx.arc(t.x - (0.35 - L) * 30 * k, t.y + Math.sin(i * 1.7) * 9 * k * (0.35 - L) * 3, (3 + (0.35 - L) * 22) * k, 0, Math.PI * 2); ctx.stroke();
+        } else if (style === 'sparks') {
+          if (i % 2) continue;
+          const dx = Math.sin(i * 2.3) * 14 * (0.35 - L) * 3 * k, dy = Math.cos(i * 1.9) * 14 * (0.35 - L) * 3 * k;
+          ctx.fillStyle = i % 4 ? col : '#ffffff';
+          ctx.fillRect(t.x + dx - 2.5 * k, t.y + dy - 2.5 * k, 5 * k, 5 * k);
+        } else if (style === 'stars') {
+          if (i % 3) continue;
+          const r = (3 + L * 14) * k;
+          ctx.fillStyle = i % 6 ? col : '#ffffff';
+          ctx.save(); ctx.translate(t.x, t.y); ctx.rotate(tNow * 3 + i);
+          ctx.beginPath();
+          for (let q = 0; q < 10; q++) { const rr = q % 2 ? r * 0.45 : r, aa = q / 10 * Math.PI * 2; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+          ctx.closePath(); ctx.fill(); ctx.restore();
+        } else if (style === 'flame') {
+          const r = (5 + L * 36) * k, up = (0.35 - L) * 40 * k;
+          const fg = ctx.createRadialGradient(t.x, t.y - up, 0, t.x, t.y - up, r);
+          fg.addColorStop(0, 'rgba(255,240,170,0.9)'); fg.addColorStop(0.45, 'rgba(255,140,0,0.7)'); fg.addColorStop(1, 'rgba(255,40,40,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(t.x, t.y - up, r, 0, Math.PI * 2); ctx.fill();
+        } else { // basic: patratele (dara clasica)
+          ctx.fillStyle = col;
+          const q = 8 * L * 2.8 * k;
+          ctx.fillRect(t.x - q / 2, t.y - q / 2, q, q);
+        }
+      }
+    }
+    ctx.restore();
+  }
+  // previzualizare dara (meniu / Ball Claw): un val in coordonate locale, centrat in (0,0)
+  function drawTrailPreview(style, w, col) {
+    const pts = [];
+    const steps = 26;
+    for (let i = 0; i < steps; i++) {
+      const f = i / (steps - 1);
+      pts.push({ x: -w / 2 + f * w, y: Math.sin(f * 5 + tNow * 4) * w * 0.12, life: 0.02 + f * 0.33 });
+    }
+    drawTrailFx(pts, style, col, w / 120);
+  }
+
+  // tema vizuala: lumea 2 (nivelurile 31-60) are alte culori
+  function world2() { return mode === 'level' && lvlN > 30; }
+
   function neonText(txt, x, y, size, color) {
     ctx.font = 'bold ' + size + 'px Courier New';
     ctx.shadowBlur = 14; ctx.shadowColor = color;
@@ -1670,7 +2160,13 @@
       ctx.globalAlpha = 1;
     }
 
-    const edgeColor = effect ? effectColor() : (gravDir === 1 ? '#00e5ff' : '#ff2d95');
+    const edgeColor = effect ? effectColor() : world2() ? (gravDir === 1 ? '#39ff88' : '#c04dff') : (gravDir === 1 ? '#00e5ff' : '#ff2d95');
+    if (world2()) {
+      // lumea 2 "TOXIC CORE": fundal verde-violet
+      const g2 = ctx.createLinearGradient(0, 0, 0, H);
+      g2.addColorStop(0, 'rgba(20,60,30,0.55)'); g2.addColorStop(0.5, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(50,10,70,0.55)');
+      ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+    }
 
     // grila subtila pe tot ecranul, defileaza cu distanta
     ctx.save();
@@ -1711,8 +2207,12 @@
       if (o.type === 'spike') drawSpike(o);
       else if (o.type === 'wall') drawWall(o);
       else if (o.type === 'slab') drawSlab(o);
-      else drawLaser(o);
+      else if (o.type === 'laser') drawLaser(o);
+      else if (o.type === 'rotor') drawRotor(o);
+      else if (o.type === 'mover') drawMover(o);
+      else if (o.type === 'warp') drawWarp(o);
     }
+    if (boss) drawBoss();
 
     // linia de finish (mod niveluri)
     if (mode === 'level') {
@@ -1780,13 +2280,7 @@
 
     for (const p of powerups) drawPowerup(p);
 
-    for (const t of trail) {
-      ctx.globalAlpha = t.life * 1.6;
-      ctx.fillStyle = trailColor();
-      const s = 8 * t.life * 2.8;
-      ctx.fillRect(t.x - s/2, t.y - s/2, s, s);
-    }
-    ctx.globalAlpha = 1;
+    drawTrailFx(trail, save.trail || 'basic', trailColor(), 1);
 
     if (state !== S.DEAD) {
       const blink = player.inv > 0 && Math.sin(tNow * 24) > 0;
@@ -1854,7 +2348,7 @@
       ctx.textAlign = 'center';
       if (mode === 'daily') neonText('DAILY', W - 52, 27, 14, '#ffd700');
       else if (mode === 'level') {
-        neonText('LEVEL ' + lvlN, W - 62, 27, 14, '#ff8c00');
+        neonText('LEVEL ' + lvlN, W - 62, 27, 14, world2() ? '#39ff88' : '#ff8c00');
         const frac = Math.min(1, dist / (lvlLenM(lvlN) * 10));
         ctx.fillStyle = 'rgba(255,255,255,0.15)';
         roundRect(W/2 - 75, 46, 150, 5, 2.5); ctx.fill();
@@ -1863,6 +2357,26 @@
       }
 
       if (combo > 1) neonText('COMBO x' + combo, W/2, 66, 14, '#ffd700');
+
+      if (boss) {
+        // bara boss-ului (in dreapta sus): timpul ramas / progresul pana la finish
+        const lvlPxB = lvlLenM(lvlN) * 10;
+        const frac = mode === 'level' ? Math.max(0, 1 - (dist - lvlPxB * 0.6) / (lvlPxB * 0.4)) : Math.max(0, 1 - boss.t / boss.dur);
+        const bw0 = 150, bx0 = W - bw0 - 18, by0 = 52;
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 11px Courier New'; ctx.fillStyle = '#ff7ac0';
+        ctx.fillText('SENTINEL • SURVIVE', W - 18, by0 - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        roundRect(bx0, by0, bw0, 6, 3); ctx.fill();
+        ctx.fillStyle = '#ff2d95';
+        roundRect(bx0, by0, Math.max(4, bw0 * frac), 6, 3); ctx.fill();
+        ctx.textAlign = 'center';
+      }
+      if (bossMsgT > 0) {
+        ctx.globalAlpha = Math.min(1, bossMsgT * 2);
+        neonText(bossMsg, W / 2, H / 2 - 40, 22, bossMsg.startsWith('WARNING') ? '#ff2d55' : '#ffd700');
+        ctx.globalAlpha = 1;
+      }
 
       if (effect) {
         const c = effectColor();
@@ -1998,10 +2512,28 @@
     else if (ch.season && !inSeason(ch)) { ctx.fillStyle = '#b026ff'; ctx.fillText('Month ' + ch.season + ' only \u2022 from crates', cx, sy + 80); }
     else { ctx.fillStyle = '#ffd700'; ctx.fillText('Found in crates', cx, sy + 80); }
 
+    // pastila "TRAIL": tap = urmatoarea dara detinuta
+    const tr = trailById(save.trail || 'basic');
+    const ty = sy + 124, tw = Math.min(pw, 220);
+    ctx.fillStyle = 'rgba(8,10,30,0.6)';
+    roundRect(cx - tw / 2, ty, tw, 30, 15); ctx.fill();
+    ctx.strokeStyle = RARITY[tr.rarity].color; ctx.lineWidth = 1.5;
+    roundRect(cx - tw / 2, ty, tw, 30, 15); ctx.stroke();
+    ctx.save(); ctx.translate(cx - tw / 2 + 34, ty + 15);
+    drawTrailPreview(tr.id, 44, charById(save.skin).trail(1));
+    ctx.restore();
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 11px Courier New'; ctx.fillStyle = '#ffffff';
+    ctx.fillText(tr.name, cx - tw / 2 + 64, ty + 14);
+    ctx.font = '10px Courier New'; ctx.fillStyle = '#8899bb';
+    ctx.fillText((save.trails || ['basic']).length + '/' + TRAILS.length + ' \u2022 tap to switch', cx - tw / 2 + 64, ty + 25);
+    ctx.textAlign = 'center';
+
     return {
       left:  { x: cx - hw, y: sy - 16, w: 48, h: 64 },
       right: { x: cx + hw - 48, y: sy - 16, w: 48, h: 64 },
       equip: { x: cx - 70,  y: sy - 30, w: 140, h: 122 }, // acopera si textul "Tap to equip"
+      trail: { x: cx - tw / 2, y: ty, w: tw, h: 30 },
     };
   }
 
@@ -2476,12 +3008,16 @@
       ctx.shadowBlur = 0;
 
       ctx.textAlign = 'center';
-      neonText(crateResult.dupe ? 'DUPLICATE' : 'NEW SKIN!', 0, -cardH / 2 + 32, 17, crateResult.dupe ? '#ffd700' : '#00ff9d');
+      neonText(crateResult.dupe ? 'DUPLICATE' : crateResult.isTrail ? 'NEW TRAIL!' : 'NEW SKIN!', 0, -cardH / 2 + 32, 17, crateResult.dupe ? '#ffd700' : '#00ff9d');
 
       const bob2 = Math.sin(tNow * 3) * 5;
       ctx.save();
       ctx.translate(0, -14 + bob2);
-      drawCharCentered(ch, 80, 1);
+      if (crateResult.isTrail) {
+        drawTrailPreview(ch.id, 150, charById(save.skin).trail(1));
+        ctx.translate(75, 0);
+        drawCharCentered(charById(save.skin), 34, 1);
+      } else drawCharCentered(ch, 80, 1);
       ctx.restore();
 
       ctx.font = 'bold 19px Courier New';
@@ -2551,9 +3087,13 @@
   function renderLvlSelect() {
     ctx.textAlign = 'center';
     const cx = W / 2;
-    neonText('LEVELS', cx, 38, 22, '#ff8c00');
+    // doua pagini = doua lumi; sagetile schimba lumea
+    const w2 = lvlPage === 1, wcol = w2 ? '#39ff88' : '#ff8c00';
+    neonText(w2 ? 'WORLD 2 \u2022 TOXIC CORE' : 'WORLD 1 \u2022 NEON GRID', cx, 38, 20, wcol);
     ctx.font = '11px Courier New'; ctx.fillStyle = '#8899bb';
-    ctx.fillText('same map on every try \u2022 collect coins to earn stars', cx, 58);
+    ctx.fillText('same map on every try \u2022 coins = stars \u2022 boss every 10 levels', cx, 58);
+    const arrowL = imgIcon('larrow', cx - 230 < 30 ? 30 : cx - 230, 33, 30);
+    const arrowR = imgIcon('rarrow', cx + 230 > W - 30 ? W - 30 : cx + 230, 33, 30);
 
     const cols = 10, rows = 3;
     const cell = Math.min(52, Math.floor((W - 50) / cols) - 6);
@@ -2562,20 +3102,27 @@
     const sx = cx - gw / 2;
     const sy = Math.max(78, H / 2 - (rows * (cell + gpy)) / 2 + 10);
     lvlZones = [];
-    for (let i = 0; i < LVL_COUNT; i++) {
-      const n = i + 1;
+    lvlArrows = { prev: { x: arrowL.x - 20, y: arrowL.y - 14, w: arrowL.w + 40, h: arrowL.h + 28 },
+                  next: { x: arrowR.x - 20, y: arrowR.y - 14, w: arrowR.w + 40, h: arrowR.h + 28 } };
+    for (let i = 0; i < 30; i++) {
+      const n = lvlPage * 30 + i + 1;
       const col = i % cols, row = Math.floor(i / cols);
       const x = sx + col * (cell + gpx), y = sy + row * (cell + gpy);
       const unlocked = n <= save.lvl.max;
       const stars = save.lvl.stars[n] || 0;
       ctx.fillStyle = unlocked ? 'rgba(8,10,30,0.85)' : 'rgba(8,10,30,0.5)';
       roundRect(x, y, cell, cell, 10); ctx.fill();
-      ctx.strokeStyle = unlocked ? (stars === 3 ? '#ffd700' : '#ff8c00') : 'rgba(120,130,160,0.3)';
+      ctx.strokeStyle = unlocked ? (stars === 3 ? '#ffd700' : wcol) : 'rgba(120,130,160,0.3)';
       ctx.lineWidth = 2;
       roundRect(x, y, cell, cell, 10); ctx.stroke();
       ctx.font = 'bold ' + Math.floor(cell * 0.38) + 'px Courier New';
       ctx.fillStyle = unlocked ? '#ffffff' : 'rgba(120,130,160,0.5)';
       ctx.fillText(unlocked ? n : '\u{1F512}', x + cell/2, y + cell/2 + cell * 0.14);
+      if (n % 10 === 0) {
+        ctx.font = 'bold 9px Courier New';
+        ctx.fillStyle = unlocked ? '#ff2d95' : 'rgba(255,45,149,0.45)';
+        ctx.fillText('BOSS', x + cell/2, y + 11);
+      }
       if (unlocked && stars > 0) {
         ctx.font = '11px Courier New';
         ctx.fillStyle = '#ffd700';
@@ -2584,6 +3131,7 @@
       lvlZones.push({ x, y, w: cell, h: cell + 16, n });
     }
     ctx.font = '11px Courier New'; ctx.fillStyle = '#667799';
+    if (w2 && save.lvl.max <= 30) { ctx.fillStyle = '#39ff88'; ctx.fillText('clear level 30 to unlock World 2', cx, H - 30); ctx.fillStyle = '#667799'; }
     ctx.fillText('tap anywhere else to return to the menu', cx, H - 14);
   }
 
