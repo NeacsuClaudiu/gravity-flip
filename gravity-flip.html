@@ -674,7 +674,7 @@
   let spawnTimer, portalTimer, shake, flashT, tNow = 0;
   let magnetT, slowmoT, shield, goldRushT, goldSpawnT, goldPhase, puBag = [];
   let combo, comboT;
-  let boss = null, bossMsg = '', bossMsgT = 0, nextBossD = 0;
+  let boss = null, bossMsg = '', bossMsgT = 0, nextBossT = 0, bossIdx = 0;
   let effect, effectT;
   let runTime, runPower, runRare, runPortals, runPortalSurv;
   // revive / 2x coins (rewarded) + contorizare pe segmente ca revive-ul sa nu dubleze statisticile
@@ -704,7 +704,7 @@
     runRevived = false; runDoubled = false; runCounted = false;
     bankedM = 0; bankedCoins = 0; bankedFlips = 0; bankedRare = 0; bankedPower = 0; bankedPortals = 0;
     lbTop = null; lbRank = 0;
-    boss = null; bossMsgT = 0; nextBossD = 15000;
+    boss = null; bossMsgT = 0; nextBossT = BOSS_FIRST_T; bossIdx = 0;
     player.y = H - TUNE.floorH - TUNE.playerSize;
   }
 
@@ -1129,8 +1129,13 @@
 
     // boss: nivelurile multiplu de 10 (ultimele 40%) si endless la fiecare 1500 m
     if (!boss) {
-      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity);
-      else if (mode === 'endless' && dist >= nextBossD) { startBoss(15); nextBossD = dist + 15000; }
+      // nivelurile 10/20/30 -> Sentinel / Hive Queen / Crusher, apoi la fel in lumea 2
+      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity, lvlN / 10 - 1);
+      else if (mode === 'endless') {
+        // timp de joc normal, nu metri: la viteza mare nu mai vin boss-ii unul dupa altul
+        nextBossT -= rdt;
+        if (nextBossT <= 0) { startBoss(15, bossIdx++); nextBossT = BOSS_EVERY_T; }
+      }
     }
     if (boss) updateBoss(dt);
     if (bossMsgT > 0) bossMsgT -= rdt;
@@ -1339,66 +1344,129 @@
     return true;
   }
 
-  // ---------- BOSS: SENTINEL ----------
-  // nivelurile 10/20/.../60 (ultimele 40% din nivel) + in endless la fiecare 1500 m (15 s).
-  // In timpul luptei nu mai apar obstacole; boss-ul trage cu raza pe jumatatea ta de ecran
-  // (avertizare 1 s) si cu orbite pe sina ta - supravietuiesti schimband gravitatia la timp.
+  // ---------- BOSS-I ----------
+  // nivelurile 10/20/.../60 (ultimele 40% din nivel) + in endless dupa un timp de joc normal (15 s de lupta).
+  // In timpul luptei nu mai apar obstacole; supravietuiesti schimband gravitatia la timp.
+  //  SENTINEL   - raza pe jumatatea ta (avertizare 1 s) + 3 orbite pe sina ta
+  //  HIVE QUEEN - roi de drone care serpuiesc + ace pe ambele sine, decalate
+  //  CRUSHER    - ziduri care vin spre tine (gaura pe cealalta jumatate) + raza dubla
+  const BOSSES = [
+    { id: 'sentinel', name: 'SENTINEL',   col: '#ff2d95', atks: ['beam', 'orbs'] },
+    { id: 'hive',     name: 'HIVE QUEEN', col: '#ffb300', atks: ['swarm', 'stingers'] },
+    { id: 'crusher',  name: 'CRUSHER',    col: '#39ff88', atks: ['walls', 'beam2'] },
+  ];
+  const BOSS_FIRST_T = 45, BOSS_EVERY_T = 75; // endless: secunde de joc NORMAL pana la boss (nu metri)
   const BOSS_X = () => W - 78;
-  function startBoss(dur) {
-    boss = { t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [], dying: 0 };
-    bossMsg = 'WARNING: SENTINEL'; bossMsgT = 2.2;
+  const BOSS_WALL_W = 26;
+  function startBoss(dur, idx) {
+    const def = BOSSES[((idx % BOSSES.length) + BOSSES.length) % BOSSES.length];
+    boss = { def, t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [] };
+    bossMsg = 'WARNING: ' + def.name; bossMsgT = 2.2;
     sfx('portal'); shake = 6;
   }
   function bossDefeated() {
     if (!boss) return;
-    burst(BOSS_X(), boss.y, '#ff2d95', 40); burst(BOSS_X(), boss.y, '#ffd700', 30);
+    burst(BOSS_X(), boss.y, boss.def.col, 40); burst(BOSS_X(), boss.y, '#ffd700', 30);
     sfx('boom'); shake = 12;
     save.stats.bosses = (save.stats.bosses || 0) + 1;
-    if (mode !== 'level') { coinCount += 25; coinPoints += 500; bossMsg = 'SENTINEL DOWN!  +25 \u{1F7E1}'; bossMsgT = 2.4; }
+    if (mode !== 'level') { coinCount += 25; coinPoints += 500; bossMsg = boss.def.name + ' DOWN!  +25 \u{1F7E1}'; bossMsgT = 2.4; }
     boss = null;
     checkAch();
   }
+  // drona serpuieste in jumatatea ei, de la sina pana aproape de mijloc
+  function droneY(s, age) {
+    const c = s.top ? (TUNE.floorH + H / 2) / 2 : (H / 2 + H - TUNE.floorH) / 2;
+    return c + Math.sin(s.ph + age * 7) * ((H / 2 - TUNE.floorH) / 2 - 8);
+  }
+  const bossRailY = top => top ? TUNE.floorH + TUNE.playerSize / 2 : H - TUNE.floorH - TUNE.playerSize / 2;
+  const bossHalf = top => top ? [TUNE.floorH, H / 2 - 6] : [H / 2 + 6, H - TUNE.floorH];
   function updateBoss(dt) {
     const b = boss;
     b.t += dt; b.enter = Math.min(1, b.enter + dt);
     const amp = (H - 2 * TUNE.floorH) / 2 - 56;
     b.y = H / 2 + Math.sin(b.t * 1.1) * amp;
     if (b.t >= b.dur) { bossDefeated(); return; }
-    const railY = top => top ? TUNE.floorH + TUNE.playerSize / 2 : H - TUNE.floorH - TUNE.playerSize / 2;
     const playerTop = player.y + TUNE.playerSize / 2 < H / 2;
+    const sx = BOSS_X() - 34;
     if (!b.atk) {
       b.next -= dt;
-      if (b.next <= 0 && b.dur - b.t > 2) {
-        if (R() < 0.5) b.atk = { kind: 'beam', top: playerTop, t: 0 };
-        else b.atk = { kind: 'orbs', t: 0, fired: 0 };
+      if (b.next <= 0 && b.dur - b.t > 2.6) {
+        const kind = b.def.atks[R() < 0.5 ? 0 : 1];
+        const a = { kind, t: 0, fired: 0 };
+        if (kind === 'beam') a.beams = [{ top: playerTop, t0: 0 }];
+        else if (kind === 'beam2') a.beams = [{ top: playerTop, t0: 0 }, { top: !playerTop, t0: 1.05 }];
+        b.atk = a;
       }
     } else {
       const a = b.atk;
       a.t += dt;
-      if (a.kind === 'beam') {
-        if (a.t >= 1.0 && !a.sfx) { a.sfx = true; sfx('die'); shake = 5; }
-        if (a.t >= 1.45) { b.atk = null; b.next = 0.9 + R() * 0.5; }
-      } else {
+      let done = false;
+      if (a.beams) {
+        for (const bm of a.beams) if (a.t >= bm.t0 + 1.0 && !bm.sfx) { bm.sfx = true; sfx('die'); shake = 5; }
+        done = a.t >= a.beams[a.beams.length - 1].t0 + 1.45;
+      } else if (a.kind === 'orbs') {
         // 3 orbite, fiecare tintita pe sina pe care esti in clipa tragerii
         while (a.fired < 3 && a.t >= 0.45 + a.fired * 0.42) {
-          b.shots.push({ x: BOSS_X() - 30, y: railY(player.y + TUNE.playerSize / 2 < H / 2), vx: 560 + speed * 0.25 });
+          b.shots.push({ k: 'orb', x: sx, y: bossRailY(player.y + TUNE.playerSize / 2 < H / 2), vx: 560 + speed * 0.25 });
           a.fired++; sfx('shield');
         }
-        if (a.fired >= 3 && a.t >= 1.9) { b.atk = null; b.next = 0.8 + R() * 0.5; }
+        done = a.fired >= 3 && a.t >= 1.9;
+      } else if (a.kind === 'swarm') {
+        // 4 drone care serpuiesc fiecare pe O jumatate de ecran, alternand; prima pe jumatatea ta
+        while (a.fired < 4 && a.t >= 0.4 + a.fired * 0.75) {
+          const top = a.fired === 0 ? playerTop : !a.lastTop;
+          a.lastTop = top;
+          b.shots.push({ k: 'drone', x: sx, y: H / 2, top, vx: 330 + speed * 0.18, ph: R() * Math.PI * 2, age: 0 });
+          a.fired++; sfx('coin');
+        }
+        done = a.fired >= 4 && a.t >= 3.2;
+      } else if (a.kind === 'stingers') {
+        // perechi de ace: primul pe sina ta, al doilea pe cealalta, decalat -> flip, apoi flip inapoi
+        while (a.fired < 2 && a.t >= 0.5 + a.fired * 1.1) {
+          const vx = 520 + speed * 0.15, top = player.y + TUNE.playerSize / 2 < H / 2;
+          b.shots.push({ k: 'sting', x: sx, y: bossRailY(top), vx });
+          b.shots.push({ k: 'sting', x: sx + 0.55 * vx, y: bossRailY(!top), vx });
+          a.fired++; sfx('shield');
+        }
+        done = a.fired >= 2 && a.t >= 2.4;
+      } else if (a.kind === 'walls') {
+        // 3 ziduri care alterneaza jumatatea; primul acopera jumatatea ta
+        while (a.fired < 3 && a.t >= 0.6 + a.fired * 0.95) {
+          const top = a.fired === 0 ? playerTop : !a.lastTop;
+          a.lastTop = top;
+          b.shots.push({ k: 'wall', x: sx, top, vx: 380 + speed * 0.2 });
+          a.fired++; sfx('thud');
+        }
+        done = a.fired >= 3 && a.t >= 3.2;
       }
+      if (done) { b.atk = null; b.next = 0.8 + R() * 0.5; }
     }
-    for (const s of b.shots) s.x -= s.vx * dt;
-    b.shots = b.shots.filter(s => s.x > -30);
+    for (const s of b.shots) {
+      s.x -= s.vx * dt;
+      if (s.k === 'drone') { s.age += dt; s.y = droneY(s, s.age); }
+    }
+    b.shots = b.shots.filter(s => s.x > -40);
   }
   function updateBossHits(pbox) {
     const a = boss.atk;
-    if (a && a.kind === 'beam' && a.t >= 1.0) {
-      const y0 = a.top ? TUNE.floorH : H / 2 + 6, y1 = a.top ? H / 2 - 6 : H - TUNE.floorH;
-      if (pbox.y < y1 && pbox.y + pbox.h > y0 && takeHit()) return true;
+    if (a && a.beams) {
+      for (const bm of a.beams) {
+        if (a.t < bm.t0 + 1.0 || a.t > bm.t0 + 1.45) continue;
+        const [y0, y1] = bossHalf(bm.top);
+        if (pbox.y < y1 && pbox.y + pbox.h > y0 && takeHit()) return true;
+      }
     }
     for (const s of boss.shots) {
-      const nx = Math.max(pbox.x, Math.min(s.x, pbox.x + pbox.w)), ny = Math.max(pbox.y, Math.min(s.y, pbox.y + pbox.h));
-      if ((s.x - nx) ** 2 + (s.y - ny) ** 2 < 11 * 11) { s.x = -100; if (takeHit()) return true; }
+      let hitS = false;
+      if (s.k === 'wall') {
+        const [y0, y1] = bossHalf(s.top);
+        hitS = hit(pbox, { x: s.x, y: y0, w: BOSS_WALL_W, h: y1 - y0 });
+      } else {
+        const r = s.k === 'drone' ? 12 : s.k === 'sting' ? 8 : 11;
+        const nx = Math.max(pbox.x, Math.min(s.x, pbox.x + pbox.w)), ny = Math.max(pbox.y, Math.min(s.y, pbox.y + pbox.h));
+        hitS = (s.x - nx) ** 2 + (s.y - ny) ** 2 < r * r;
+      }
+      if (hitS) { if (s.k !== 'wall') s.x = -100; if (takeHit()) return true; }
     }
     return false;
   }
@@ -1902,62 +1970,192 @@
     ctx.restore();
   }
 
-  // nava boss-ului + atacurile ei
+  // boss-ul + atacurile lui
   function drawBoss() {
-    const b = boss, bx = BOSS_X() + (1 - b.enter) * 160, by = b.y;
+    const b = boss, col = b.def.col, bx = BOSS_X() + (1 - b.enter) * 170, by = b.y;
     const a = b.atk;
     ctx.save();
-    if (a && a.kind === 'beam') {
-      const y0 = a.top ? TUNE.floorH : H / 2 + 6, y1 = a.top ? H / 2 - 6 : H - TUNE.floorH;
-      if (a.t < 1.0) {
-        // avertizare: banda care clipeste
-        ctx.globalAlpha = 0.10 + 0.12 * (Math.sin(a.t * 26) > 0 ? 1 : 0);
-        ctx.fillStyle = '#ff2d55'; ctx.fillRect(0, y0, W, y1 - y0);
-        ctx.globalAlpha = 0.9;
-        neonText('!', W / 2, (y0 + y1) / 2 + 12, 34, '#ff2d55');
-      } else {
-        const f = 1 - Math.min(1, (a.t - 1.0) / 0.45);
-        ctx.globalAlpha = 0.35 + 0.5 * f;
-        ctx.shadowBlur = 24; ctx.shadowColor = '#ff2d95';
-        ctx.fillStyle = '#ff2d95'; ctx.fillRect(0, y0, bx, y1 - y0);
-        ctx.globalAlpha = 0.9 * f; ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, (y0 + y1) / 2 - 3, bx, 6);
+    // razele (Sentinel / Crusher): avertizare care clipeste, apoi foc
+    if (a && a.beams) {
+      for (const bm of a.beams) {
+        const [y0, y1] = bossHalf(bm.top), lt = a.t - bm.t0;
+        if (lt < 0 || lt > 1.45) continue;
+        if (lt < 1.0) {
+          ctx.globalAlpha = 0.10 + 0.12 * (Math.sin(lt * 26) > 0 ? 1 : 0);
+          ctx.fillStyle = '#ff2d55'; ctx.fillRect(0, y0, W, y1 - y0);
+          ctx.globalAlpha = 0.9;
+          neonText('!', W / 2, (y0 + y1) / 2 + 12, 34, '#ff2d55');
+        } else {
+          const f = 1 - Math.min(1, (lt - 1.0) / 0.45);
+          ctx.globalAlpha = 0.35 + 0.5 * f;
+          ctx.shadowBlur = 24; ctx.shadowColor = col;
+          ctx.fillStyle = col; ctx.fillRect(0, y0, bx, y1 - y0);
+          ctx.globalAlpha = 0.9 * f; ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, (y0 + y1) / 2 - 3, bx, 6);
+        }
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
       }
-      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
     }
-    for (const s of b.shots) {
-      ctx.shadowBlur = 14; ctx.shadowColor = '#ff2d95';
-      ctx.fillStyle = '#ff2d95';
+    for (const s of b.shots) drawBossShot(s, col);
+    ctx.translate(bx, by);
+    const charge = a ? Math.min(1, a.t / 0.8) : 0;
+    if (b.def.id === 'hive') drawHive(charge);
+    else if (b.def.id === 'crusher') drawCrusher(charge);
+    else drawSentinel(charge, bx, by);
+    ctx.restore();
+  }
+
+  function drawBossShot(s, col) {
+    ctx.save();
+    if (s.k === 'wall') {
+      const [y0, y1] = bossHalf(s.top);
+      ctx.shadowBlur = 16; ctx.shadowColor = col;
+      ctx.fillStyle = 'rgba(57,255,136,0.22)';
+      roundRect(s.x, y0, BOSS_WALL_W, y1 - y0, 6); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(57,255,136,0.5)'; ctx.lineWidth = 2;
+      for (let yy = y0 + 10; yy < y1 - 6; yy += 14) { ctx.beginPath(); ctx.moveTo(s.x + 4, yy); ctx.lineTo(s.x + BOSS_WALL_W - 4, yy + 7); ctx.stroke(); }
+    } else if (s.k === 'drone') {
+      ctx.translate(s.x, s.y); ctx.scale(1.45, 1.45);
+      const fl = Math.sin(tNow * 40) * 4;
+      ctx.fillStyle = 'rgba(255,240,200,0.55)';
+      ctx.beginPath(); ctx.ellipse(-2, -6, 7, 3 + fl * 0.3, -0.4, 0, Math.PI * 2); ctx.ellipse(-2, 6, 7, 3 - fl * 0.3, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 12; ctx.shadowColor = '#ffb300';
+      ctx.fillStyle = '#ffb300';
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#2a1600'; ctx.fillRect(-2, -6, 2.5, 12); ctx.fillRect(3, -5, 2.5, 10);
+      ctx.fillStyle = '#ff2d55'; ctx.beginPath(); ctx.arc(-7, 0, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (s.k === 'sting') {
+      ctx.translate(s.x, s.y);
+      ctx.shadowBlur = 12; ctx.shadowColor = '#ffb300';
+      ctx.fillStyle = '#ffd34d';
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(8, -6); ctx.lineTo(4, 0); ctx.lineTo(8, 6); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.4; ctx.fillRect(8, -1.5, 22, 3);
+    } else {
+      ctx.shadowBlur = 14; ctx.shadowColor = col;
+      ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 0.35; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(s.x + 14, s.y, 6, 0, Math.PI * 2); ctx.arc(s.x + 24, s.y, 3.5, 0, Math.PI * 2); ctx.fill();
     }
-    // corpul navei: hexagon cu ochi care urmareste jucatorul
-    ctx.translate(bx, by);
-    ctx.shadowBlur = 22; ctx.shadowColor = '#b026ff';
-    ctx.fillStyle = '#1a0f33';
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const aa = i / 6 * Math.PI * 2 + Math.PI / 6; ctx.lineTo(Math.cos(aa) * 44, Math.sin(aa) * 44); }
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#b026ff'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.shadowBlur = 0;
-    // aripi/tunuri
-    ctx.fillStyle = '#ff2d95';
-    ctx.fillRect(-62, -30, 26, 8); ctx.fillRect(-62, 22, 26, 8);
-    const charge = a ? Math.min(1, a.t / 1.0) : 0;
-    const ex = player.x - bx, ey = player.y + TUNE.playerSize / 2 - by, ed = Math.hypot(ex, ey) || 1;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = a ? 'rgb(255,' + Math.floor(45 + 150 * (1 - charge)) + ',85)' : '#ff2d55';
-    ctx.beginPath(); ctx.arc(ex / ed * 7, ey / ed * 7, 8 + charge * 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#05060f';
-    ctx.beginPath(); ctx.arc(ex / ed * 8, ey / ed * 8, 3.5, 0, Math.PI * 2); ctx.fill();
-    // flacari de propulsie
-    ctx.fillStyle = 'rgba(0,229,255,0.7)';
-    const fl = 10 + Math.sin(tNow * 30) * 4;
-    ctx.beginPath(); ctx.moveTo(40, -12); ctx.lineTo(40 + fl, 0); ctx.lineTo(40, 12); ctx.closePath(); ctx.fill();
     ctx.restore();
+  }
+
+  // SENTINEL: drona-varf de sageata, placi metalice, vizor cu nucleu care urmareste jucatorul
+  function drawSentinel(charge, bx, by) {
+    // propulsoare (spre dreapta)
+    const fl = 12 + Math.sin(tNow * 34) * 4;
+    ctx.fillStyle = 'rgba(0,229,255,0.75)';
+    for (const oy of [-14, 14]) { ctx.beginPath(); ctx.moveTo(34, oy - 6); ctx.lineTo(34 + fl, oy); ctx.lineTo(34, oy + 6); ctx.closePath(); ctx.fill(); }
+    // aripi
+    ctx.fillStyle = '#2b2350';
+    ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(26, -44); ctx.lineTo(36, -40); ctx.lineTo(22, -14); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-6, 18); ctx.lineTo(26, 44); ctx.lineTo(36, 40); ctx.lineTo(22, 14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ff2d95'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(26, -44); ctx.lineTo(36, -40); ctx.moveTo(26, 44); ctx.lineTo(36, 40); ctx.stroke();
+    // tunuri
+    ctx.fillStyle = '#5b6488';
+    ctx.fillRect(-30, -30, 30, 7); ctx.fillRect(-30, 23, 30, 7);
+    ctx.fillStyle = 'rgba(255,45,149,' + (0.4 + 0.6 * charge).toFixed(2) + ')';
+    ctx.fillRect(-33, -30, 4, 7); ctx.fillRect(-33, 23, 4, 7);
+    // corp: varf spre stanga
+    const g = ctx.createLinearGradient(0, -26, 0, 26);
+    g.addColorStop(0, '#4a4f7a'); g.addColorStop(0.5, '#1c1838'); g.addColorStop(1, '#3a3f66');
+    ctx.shadowBlur = 20; ctx.shadowColor = '#b026ff';
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-44, 0); ctx.lineTo(-8, -26); ctx.lineTo(34, -20); ctx.lineTo(34, 20); ctx.lineTo(-8, 26); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#b026ff'; ctx.lineWidth = 2.5; ctx.stroke();
+    // linii de placi
+    ctx.strokeStyle = 'rgba(176,38,255,0.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(10, -23); ctx.lineTo(10, 23); ctx.moveTo(24, -21); ctx.lineTo(24, 21); ctx.stroke();
+    // vizor + nucleu
+    ctx.fillStyle = '#05060f';
+    ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(-10, -9); ctx.lineTo(6, -9); ctx.lineTo(6, 9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill();
+    const ey = Math.max(-5, Math.min(5, (player.y + TUNE.playerSize / 2 - by) * 0.03));
+    ctx.shadowBlur = 14; ctx.shadowColor = '#ff2d95';
+    ctx.fillStyle = charge > 0 ? 'rgb(255,' + Math.floor(45 + 180 * (1 - charge)) + ',149)' : '#ff2d95';
+    ctx.beginPath(); ctx.ellipse(-10, ey, 7 + charge * 2, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-12, ey - 1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // HIVE QUEEN: corp de viespe din hexagoane, aripi care bat, ac in fata
+  function drawHive(charge) {
+    const flap = Math.sin(tNow * 28);
+    ctx.fillStyle = 'rgba(255,240,200,0.35)'; ctx.strokeStyle = 'rgba(255,240,200,0.7)'; ctx.lineWidth = 1.5;
+    for (const sgn of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(10, sgn * (30 + flap * 4), 30, 12 + flap * 3, sgn * -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // abdomen (dreapta) cu dungi
+    ctx.shadowBlur = 18; ctx.shadowColor = '#ffb300';
+    ctx.fillStyle = '#ffb300';
+    ctx.beginPath(); ctx.ellipse(26, 0, 30, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#2a1600';
+    for (const xx of [16, 30, 44]) { ctx.beginPath(); ctx.ellipse(xx, 0, 4, 20 - Math.abs(xx - 26) * 0.35, 0, 0, Math.PI * 2); ctx.fill(); }
+    // celule hexagonale pe abdomen
+    ctx.strokeStyle = 'rgba(42,22,0,0.5)'; ctx.lineWidth = 1;
+    // cap + ochi mari
+    ctx.fillStyle = '#ffcf33';
+    ctx.beginPath(); ctx.arc(-14, 0, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a0f33';
+    ctx.beginPath(); ctx.ellipse(-20, -7, 7, 8, -0.4, 0, Math.PI * 2); ctx.ellipse(-20, 7, 7, 8, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,45,85,' + (0.5 + 0.5 * charge).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(-22, -8, 2.6, 0, Math.PI * 2); ctx.arc(-22, 6, 2.6, 0, Math.PI * 2); ctx.fill();
+    // antene + coroana
+    ctx.strokeStyle = '#2a1600'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-22, -14); ctx.quadraticCurveTo(-34, -30, -40, -26); ctx.moveTo(-22, 14); ctx.quadraticCurveTo(-34, 30, -40, 26); ctx.stroke();
+    ctx.fillStyle = '#fff3b0';
+    ctx.beginPath(); ctx.moveTo(-18, -16); ctx.lineTo(-14, -26); ctx.lineTo(-10, -18); ctx.lineTo(-6, -27); ctx.lineTo(-3, -15); ctx.closePath(); ctx.fill();
+    // ac (in fata, la stanga) care straluceste la atac
+    ctx.fillStyle = charge > 0 ? '#ff2d55' : '#2a1600';
+    ctx.beginPath(); ctx.moveTo(-30, -4); ctx.lineTo(-44 - charge * 6, 0); ctx.lineTo(-30, 4); ctx.closePath(); ctx.fill();
+  }
+
+  // CRUSHER: bloc blindat cu falci si dinti, brate hidraulice
+  function drawCrusher(charge) {
+    const jaw = 4 + charge * 9 + Math.sin(tNow * 6) * 1.5;
+    // brate hidraulice spre sine
+    ctx.strokeStyle = '#5b6488'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(18, -34); ctx.lineTo(30, -56); ctx.moveTo(18, 34); ctx.lineTo(30, 56); ctx.stroke();
+    ctx.strokeStyle = '#39ff88'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(18, -34); ctx.lineTo(30, -56); ctx.moveTo(18, 34); ctx.lineTo(30, 56); ctx.stroke();
+    // corp
+    const g = ctx.createLinearGradient(-40, 0, 40, 0);
+    g.addColorStop(0, '#2c3a33'); g.addColorStop(0.5, '#4b5d52'); g.addColorStop(1, '#22302a');
+    ctx.shadowBlur = 18; ctx.shadowColor = '#39ff88';
+    ctx.fillStyle = g;
+    roundRect(-36, -38, 72, 34 - jaw / 2, 8); ctx.fill();
+    roundRect(-36, 4 + jaw / 2, 72, 34 - jaw / 2, 8); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#39ff88'; ctx.lineWidth = 2.5;
+    roundRect(-36, -38, 72, 34 - jaw / 2, 8); ctx.stroke();
+    roundRect(-36, 4 + jaw / 2, 72, 34 - jaw / 2, 8); ctx.stroke();
+    // dinti
+    ctx.fillStyle = '#e8fff0';
+    for (let i = 0; i < 6; i++) {
+      const tx = -32 + i * 11;
+      ctx.beginPath(); ctx.moveTo(tx, -4 - jaw / 2); ctx.lineTo(tx + 5, 3 - jaw / 2); ctx.lineTo(tx + 10, -4 - jaw / 2); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(tx, 4 + jaw / 2); ctx.lineTo(tx + 5, -3 + jaw / 2); ctx.lineTo(tx + 10, 4 + jaw / 2); ctx.closePath(); ctx.fill();
+    }
+    // gura luminoasa
+    ctx.globalAlpha = 0.5 + 0.5 * charge; ctx.fillStyle = '#39ff88';
+    ctx.fillRect(-34, -jaw / 2 + 2, 68, Math.max(0, jaw - 4));
+    ctx.globalAlpha = 1;
+    // ochi furiosi
+    ctx.fillStyle = '#05060f'; ctx.fillRect(-28, -30, 22, 10); ctx.fillRect(6, -30, 22, 10);
+    ctx.fillStyle = charge > 0 ? '#ff2d55' : '#39ff88';
+    ctx.beginPath(); ctx.moveTo(-26, -28); ctx.lineTo(-8, -24); ctx.lineTo(-26, -22); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(26, -28); ctx.lineTo(8, -24); ctx.lineTo(26, -22); ctx.closePath(); ctx.fill();
+    // nituri
+    ctx.fillStyle = '#9fb4a8';
+    for (const [rx, ry] of [[-30, -12], [30, -12], [-30, 30], [30, 30]]) { ctx.beginPath(); ctx.arc(rx, ry - (ry > 0 ? 0 : jaw / 2 - 4), 2.2, 0, Math.PI * 2); ctx.fill(); }
   }
 
   // dara din spatele personajului, in stilul ales (pts: {x,y,life} cu life 0..0.35)
@@ -2364,11 +2562,11 @@
         const frac = mode === 'level' ? Math.max(0, 1 - (dist - lvlPxB * 0.6) / (lvlPxB * 0.4)) : Math.max(0, 1 - boss.t / boss.dur);
         const bw0 = 150, bx0 = W - bw0 - 18, by0 = 52;
         ctx.textAlign = 'right';
-        ctx.font = 'bold 11px Courier New'; ctx.fillStyle = '#ff7ac0';
-        ctx.fillText('SENTINEL • SURVIVE', W - 18, by0 - 4);
+        ctx.font = 'bold 11px Courier New'; ctx.fillStyle = boss.def.col;
+        ctx.fillText(boss.def.name + ' \u2022 SURVIVE', W - 18, by0 - 4);
         ctx.fillStyle = 'rgba(255,255,255,0.15)';
         roundRect(bx0, by0, bw0, 6, 3); ctx.fill();
-        ctx.fillStyle = '#ff2d95';
+        ctx.fillStyle = boss.def.col;
         roundRect(bx0, by0, Math.max(4, bw0 * frac), 6, 3); ctx.fill();
         ctx.textAlign = 'center';
       }
