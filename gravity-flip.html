@@ -618,10 +618,17 @@
   }
 
   // ---------- AUDIO ----------
-  let AC = null;
-  function initAudio() {
+  let AC = null, acWarm = false;
+  // contextul audio se creeaza la pornire (suspendat), nu la primul tap pe PLAY: pe Android
+  // crearea lui bloca jocul cateva sute de ms exact la inceputul primului run
+  function createAudio() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  }
+  function initAudio() {
+    createAudio();
     if (AC && AC.state === 'suspended') AC.resume();
+    // un ton inaudibil porneste firul audio inainte de primul efect sonor real
+    if (AC && !acWarm) { acWarm = true; try { tone(440, 0.03, 'square', 0.0001); } catch (e) {} }
   }
   function tone(freq, dur, type, vol, slideTo) {
     if (!AC) return;
@@ -880,9 +887,10 @@
     const playH = H - 2 * TUNE.floorH;
     const k = R();
     if (k < 0.4) {
-      // laser rotativ: bara care se invarte in jurul unui pivot din mijloc
+      // laser rotativ: UN brat care se invarte in jurul pivotului din mijloc ->
+      // jumatatea opusa bratului e mereu libera (bara dubla era un perete vertical)
       const L = playH / 2 - 10;
-      const w = (R() < 0.5 ? -1 : 1) * (1.5 + R() * 0.6);
+      const w = (R() < 0.5 ? -1 : 1) * (1.25 + R() * 0.5);
       obstacles.push({ type: 'rotor', x: px + L, cy: H / 2, L, len: L, a: R() * Math.PI, w, t: 0 });
       coins.push({ x: px + L, y: TUNE.floorH + 22, taken: false, rare: false });
       coins.push({ x: px + L, y: H - TUNE.floorH - 22, taken: false, rare: false });
@@ -1221,7 +1229,7 @@
         // bara rotativa: puncte esantionate pe bara vs. cutia jucatorului
         const ang = rotorAng(o), ca = Math.cos(ang), sa = Math.sin(ang);
         let hitR = false;
-        for (let d = -o.L; d <= o.L; d += 7) {
+        for (let d = 0; d <= o.L; d += 7) {
           const qx = o.x + ca * d, qy = o.cy + sa * d;
           if (qx > pbox.x - 4 && qx < pbox.x + pbox.w + 4 && qy > pbox.y - 4 && qy < pbox.y + pbox.h + 4) { hitR = true; break; }
         }
@@ -1347,20 +1355,24 @@
   // ---------- BOSS-I ----------
   // nivelurile 10/20/.../60 (ultimele 40% din nivel) + in endless dupa un timp de joc normal (15 s de lupta).
   // In timpul luptei nu mai apar obstacole; supravietuiesti schimband gravitatia la timp.
-  //  SENTINEL   - raza pe jumatatea ta (avertizare 1 s) + 3 orbite pe sina ta
-  //  HIVE QUEEN - roi de drone care serpuiesc + ace pe ambele sine, decalate
-  //  CRUSHER    - ziduri care vin spre tine (gaura pe cealalta jumatate) + raza dubla
+  //  SENTINEL   - raza, orbite tintite, orbite zigzag, raza + orbita
+  //  HIVE QUEEN - roi de drone, perechi de ace, rafale de ace, drona + ac
+  //  CRUSHER    - ziduri, raze alternante, perechi de ziduri, zid + raza
+  // Atacurile vin amestecate (sac, fara repetare), cu numar/ritm variabil; de la jumatatea luptei
+  // (sau dupa 8 s la niveluri) boss-ul intra in ENRAGED: mai rapid, raze care urmaresc, atacuri imprumutate.
   const BOSSES = [
-    { id: 'sentinel', name: 'SENTINEL',   col: '#ff2d95', atks: ['beam', 'orbs'] },
-    { id: 'hive',     name: 'HIVE QUEEN', col: '#ffb300', atks: ['swarm', 'stingers'] },
-    { id: 'crusher',  name: 'CRUSHER',    col: '#39ff88', atks: ['walls', 'beam2'] },
+    { id: 'sentinel', name: 'SENTINEL',   col: '#ff2d95', atks: ['beam', 'orbs', 'zigzag', 'beamorb'] },
+    { id: 'hive',     name: 'HIVE QUEEN', col: '#ffb300', atks: ['swarm', 'stingers', 'barrage', 'swarmsting'] },
+    { id: 'crusher',  name: 'CRUSHER',    col: '#39ff88', atks: ['walls', 'beam2', 'wallbeam', 'slam'] },
   ];
+  // in faza ENRAGED boss-ul mai "imprumuta" atacuri simple de la ceilalti
+  const BOSS_BORROW = ['beam', 'orbs', 'zigzag', 'swarm', 'stingers', 'barrage', 'walls'];
   const BOSS_FIRST_T = 45, BOSS_EVERY_T = 75; // endless: secunde de joc NORMAL pana la boss (nu metri)
   const BOSS_X = () => W - 78;
   const BOSS_WALL_W = 26;
   function startBoss(dur, idx) {
     const def = BOSSES[((idx % BOSSES.length) + BOSSES.length) % BOSSES.length];
-    boss = { def, t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [] };
+    boss = { def, t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [], bag: [], last: null, rage: false };
     bossMsg = 'WARNING: ' + def.name; bossMsgT = 2.2;
     sfx('portal'); shake = 6;
   }
@@ -1380,66 +1392,135 @@
   }
   const bossRailY = top => top ? TUNE.floorH + TUNE.playerSize / 2 : H - TUNE.floorH - TUNE.playerSize / 2;
   const bossHalf = top => top ? [TUNE.floorH, H / 2 - 6] : [H / 2 + 6, H - TUNE.floorH];
+  // atacurile vin dintr-un "sac" amestecat: toate apar, niciunul de 2 ori la rand
+  function pickBossAtk(b) {
+    if (b.rage && R() < 0.3) {
+      const pool = BOSS_BORROW.filter(k => !b.def.atks.includes(k));
+      const k = pool[Math.floor(R() * pool.length)];
+      if (k !== b.last) return k;
+    }
+    if (!b.bag.length) {
+      const g = b.def.atks.slice();
+      for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
+      if (g[g.length - 1] === b.last) [g[0], g[g.length - 1]] = [g[g.length - 1], g[0]];
+      b.bag = g;
+    }
+    return b.bag.pop();
+  }
+  // construieste atacul ca un program de lansari (t = secunde de la inceputul atacului);
+  // fn intoarce proiectilele si poate tinti sina pe care esti in clipa lansarii
+  function makeBossAtk(b, kind, top) {
+    const rg = b.rage, a = { kind, t: 0, sched: [] };
+    const sx = BOSS_X() - 34, px = player.x + TUNE.playerSize / 2;
+    const at = (t, fn) => a.sched.push({ t, fn });
+    const onTop = () => player.y + TUNE.playerSize / 2 < H / 2;
+    const vOrb = 560 + speed * 0.25, vSting = 520 + speed * 0.15, vDrone = 330 + speed * 0.18, vWall = 380 + speed * 0.2;
+    const eta = (x, vx) => Math.max(0, (x - px) / vx);
+    const orb = railTop => ({ k: 'orb', x: sx, y: bossRailY(railTop), vx: vOrb });
+    const sting = (railTop, dx) => ({ k: 'sting', x: sx + dx, y: bossRailY(railTop), vx: vSting });
+    const drone = half => ({ k: 'drone', x: sx, y: H / 2, top: half, vx: vDrone, ph: R() * Math.PI * 2, age: 0 });
+    const wall = (half, dx) => ({ k: 'wall', x: sx + dx, top: half, vx: vWall });
+    if (kind === 'beam') {
+      // in faza ENRAGED raza te urmareste 0,55 s, apoi se blocheaza
+      a.beams = [{ top, t0: 0, track: rg && R() < 0.6 }];
+    } else if (kind === 'beam2') {
+      // raze care alterneaza jumatatile (2 sau 3)
+      const n = rg || R() < 0.35 ? 3 : 2;
+      a.beams = [];
+      for (let i = 0; i < n; i++) a.beams.push({ top: i % 2 ? !top : top, t0: i * 1.05 });
+    } else if (kind === 'orbs') {
+      // orbite tintite pe sina ta
+      const n = 3 + (rg ? 1 : 0) + (R() < 0.4 ? 1 : 0);
+      for (let i = 0; i < n; i++) at(0.45 + i * 0.42, () => [orb(onTop())]);
+    } else if (kind === 'zigzag') {
+      // orbite care alterneaza sinele: flip, flip, flip in ritm
+      const n = rg ? 6 : 4 + (R() < 0.5 ? 1 : 0), g = rg ? 0.5 : 0.58;
+      for (let i = 0; i < n; i++) at(0.45 + i * g, () => { if (i === 0) a.r0 = onTop(); return [orb(i % 2 ? !a.r0 : a.r0)]; });
+    } else if (kind === 'beamorb') {
+      // raza pe jumatatea ta, apoi o orbita pe sina unde ai fugit -> flip si inapoi
+      a.beams = [{ top, t0: 0 }];
+      at(Math.max(0.05, (rg ? 1.9 : 2.0) - eta(sx, vOrb)), () => [orb(!top)]);
+    } else if (kind === 'swarm') {
+      // drone pe cate o jumatate; de obicei alterneaza, uneori de 2 ori pe aceeasi
+      const n = 4 + (rg ? 1 : 0), g = rg ? 0.62 : 0.75;
+      for (let i = 0; i < n; i++) at(0.4 + i * g, () => {
+        const h = i === 0 ? onTop() : (R() < 0.7 ? !a.lh : a.lh);
+        a.lh = h; return [drone(h)];
+      });
+    } else if (kind === 'stingers') {
+      // perechi de ace: primul pe sina ta, al doilea pe cealalta, decalat
+      const n = rg ? 3 : 2 + (R() < 0.4 ? 1 : 0), off = (rg ? 0.48 : 0.55) * vSting, sp = rg ? 0.95 : 1.1;
+      for (let i = 0; i < n; i++) at(0.5 + i * sp, () => { const tp = onTop(); return [sting(tp, 0), sting(!tp, off)]; });
+    } else if (kind === 'barrage') {
+      // rafale de 4 ace pe aceeasi sina, alternand sinele
+      const n = rg ? 3 : 2, sp = rg ? 0.85 : 1.0;
+      for (let i = 0; i < n; i++) at(0.5 + i * sp, () => {
+        const tp = i === 0 ? onTop() : !a.lt; a.lt = tp;
+        return [0, 1, 2, 3].map(j => sting(tp, j * 55));
+      });
+    } else if (kind === 'swarmsting') {
+      // drona pe jumatatea ta + ac pe cealalta sina la 0,6 s dupa ea
+      const n = rg ? 3 : 2, sp = 1.3, h = [];
+      for (let i = 0; i < n; i++) {
+        const t0 = 0.4 + i * sp;
+        at(t0, () => { h[i] = i === 0 ? onTop() : !h[i - 1]; return [drone(h[i])]; });
+        at(Math.max(t0 + 0.05, t0 + eta(sx, vDrone) + 0.6 - eta(sx, vSting)), () => [sting(!h[i], 0)]);
+      }
+    } else if (kind === 'walls') {
+      // ziduri pe cate o jumatate; primul pe a ta
+      const n = 3 + (rg ? 1 : 0) + (R() < 0.4 ? 1 : 0), sp = rg ? 0.8 : 0.95;
+      for (let i = 0; i < n; i++) at(0.6 + i * sp, () => {
+        const h = i === 0 ? onTop() : (R() < 0.75 ? !a.lh : a.lh);
+        a.lh = h; return [wall(h, 0)];
+      });
+    } else if (kind === 'slam') {
+      // perechi de ziduri: jumatatea ta, apoi imediat cealalta
+      const n = rg ? 3 : 2, off = (rg ? 0.5 : 0.58) * vWall;
+      for (let i = 0; i < n; i++) at(0.6 + i * 1.25, () => { const h = onTop(); return [wall(h, 0), wall(!h, off)]; });
+    } else if (kind === 'wallbeam') {
+      // zid pe jumatatea ta, iar pe cealalta o raza care trage imediat dupa ce trece zidul
+      const passEnd = 0.3 + (sx + BOSS_WALL_W - player.x) / vWall;
+      at(0.3, () => [wall(top, 0)]);
+      a.beams = [{ top: !top, t0: Math.max(0, passEnd + (rg ? 0.38 : 0.45) - 1.0) }];
+    }
+    a.sched.sort((p, q) => p.t - q.t);
+    return a;
+  }
   function updateBoss(dt) {
     const b = boss;
     b.t += dt; b.enter = Math.min(1, b.enter + dt);
     const amp = (H - 2 * TUNE.floorH) / 2 - 56;
     b.y = H / 2 + Math.sin(b.t * 1.1) * amp;
     if (b.t >= b.dur) { bossDefeated(); return; }
+    if (!b.rage && b.t >= Math.min(b.dur * 0.5, 8)) {
+      b.rage = true; bossMsg = b.def.name + ' ENRAGED!'; bossMsgT = 1.6; shake = 6; sfx('portal');
+    }
+    const px = player.x + TUNE.playerSize / 2;
     const playerTop = player.y + TUNE.playerSize / 2 < H / 2;
-    const sx = BOSS_X() - 34;
     if (!b.atk) {
       b.next -= dt;
-      if (b.next <= 0 && b.dur - b.t > 2.6) {
-        const kind = b.def.atks[R() < 0.5 ? 0 : 1];
-        const a = { kind, t: 0, fired: 0 };
-        if (kind === 'beam') a.beams = [{ top: playerTop, t0: 0 }];
-        else if (kind === 'beam2') a.beams = [{ top: playerTop, t0: 0 }, { top: !playerTop, t0: 1.05 }];
-        b.atk = a;
-      }
+      if (b.next <= 0 && b.dur - b.t > 2.6) b.atk = makeBossAtk(b, pickBossAtk(b), playerTop);
     } else {
       const a = b.atk;
       a.t += dt;
-      let done = false;
-      if (a.beams) {
-        for (const bm of a.beams) if (a.t >= bm.t0 + 1.0 && !bm.sfx) { bm.sfx = true; sfx('die'); shake = 5; }
-        done = a.t >= a.beams[a.beams.length - 1].t0 + 1.45;
-      } else if (a.kind === 'orbs') {
-        // 3 orbite, fiecare tintita pe sina pe care esti in clipa tragerii
-        while (a.fired < 3 && a.t >= 0.45 + a.fired * 0.42) {
-          b.shots.push({ k: 'orb', x: sx, y: bossRailY(player.y + TUNE.playerSize / 2 < H / 2), vx: 560 + speed * 0.25 });
-          a.fired++; sfx('shield');
-        }
-        done = a.fired >= 3 && a.t >= 1.9;
-      } else if (a.kind === 'swarm') {
-        // 4 drone care serpuiesc fiecare pe O jumatate de ecran, alternand; prima pe jumatatea ta
-        while (a.fired < 4 && a.t >= 0.4 + a.fired * 0.75) {
-          const top = a.fired === 0 ? playerTop : !a.lastTop;
-          a.lastTop = top;
-          b.shots.push({ k: 'drone', x: sx, y: H / 2, top, vx: 330 + speed * 0.18, ph: R() * Math.PI * 2, age: 0 });
-          a.fired++; sfx('coin');
-        }
-        done = a.fired >= 4 && a.t >= 3.2;
-      } else if (a.kind === 'stingers') {
-        // perechi de ace: primul pe sina ta, al doilea pe cealalta, decalat -> flip, apoi flip inapoi
-        while (a.fired < 2 && a.t >= 0.5 + a.fired * 1.1) {
-          const vx = 520 + speed * 0.15, top = player.y + TUNE.playerSize / 2 < H / 2;
-          b.shots.push({ k: 'sting', x: sx, y: bossRailY(top), vx });
-          b.shots.push({ k: 'sting', x: sx + 0.55 * vx, y: bossRailY(!top), vx });
-          a.fired++; sfx('shield');
-        }
-        done = a.fired >= 2 && a.t >= 2.4;
-      } else if (a.kind === 'walls') {
-        // 3 ziduri care alterneaza jumatatea; primul acopera jumatatea ta
-        while (a.fired < 3 && a.t >= 0.6 + a.fired * 0.95) {
-          const top = a.fired === 0 ? playerTop : !a.lastTop;
-          a.lastTop = top;
-          b.shots.push({ k: 'wall', x: sx, top, vx: 380 + speed * 0.2 });
-          a.fired++; sfx('thud');
-        }
-        done = a.fired >= 3 && a.t >= 3.2;
+      while (a.sched.length && a.t >= a.sched[0].t) {
+        const shots = a.sched.shift().fn();
+        for (const s of shots) { s.atk = a; b.shots.push(s); }
+        sfx(shots[0].k === 'wall' ? 'thud' : shots[0].k === 'drone' ? 'coin' : 'shield');
       }
-      if (done) { b.atk = null; b.next = 0.8 + R() * 0.5; }
+      let beamsEnd = 0;
+      if (a.beams) for (const bm of a.beams) {
+        if (bm.track && a.t - bm.t0 < 0.55) bm.top = playerTop;
+        if (a.t >= bm.t0 + 1.0 && !bm.sfx) { bm.sfx = true; sfx('die'); shake = 5; }
+        beamsEnd = Math.max(beamsEnd, bm.t0 + 1.45);
+      }
+      // atacul s-a terminat cand nu mai are lansari, razele s-au stins si proiectilele lui sunt aproape de tine
+      const lead = b.rage ? 0.9 : 0.55;
+      const pending = b.shots.some(s => s.atk === a && (s.x - px) / s.vx > lead);
+      if (!a.sched.length && a.t >= beamsEnd && !pending) {
+        b.last = a.kind; b.atk = null;
+        b.next = b.rage ? 0.3 + R() * 0.3 : 0.6 + R() * 0.4;
+      }
     }
     for (const s of b.shots) {
       s.x -= s.vx * dt;
@@ -1894,10 +1975,10 @@
     ctx.restore();
   }
 
-  // laser rotativ: bara dubla cu pivot metalic in centru
+  // laser rotativ: un brat cu varf luminos si pivot metalic in centru
   function drawRotor(o) {
     const ang = rotorAng(o), ca = Math.cos(ang), sa = Math.sin(ang);
-    const x0 = o.x - ca * o.L, y0 = o.cy - sa * o.L, x1 = o.x + ca * o.L, y1 = o.cy + sa * o.L;
+    const x0 = o.x, y0 = o.cy, x1 = o.x + ca * o.L, y1 = o.cy + sa * o.L;
     ctx.save();
     // urma discului maturat (ca sa vezi raza de actiune)
     ctx.globalAlpha = 0.08; ctx.strokeStyle = '#ff2d55'; ctx.lineWidth = 2;
@@ -1912,6 +1993,11 @@
     ctx.shadowBlur = 0;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    // varful bratului: emitator luminos
+    ctx.shadowBlur = 16; ctx.shadowColor = '#ff2d55'; ctx.fillStyle = '#ff2d55';
+    ctx.beginPath(); ctx.arc(x1, y1, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(x1, y1, 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#2a2f4a';
     ctx.beginPath(); ctx.arc(o.x, o.cy, 14, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#8899bb'; ctx.lineWidth = 2; ctx.stroke();
@@ -1984,7 +2070,7 @@
           ctx.globalAlpha = 0.10 + 0.12 * (Math.sin(lt * 26) > 0 ? 1 : 0);
           ctx.fillStyle = '#ff2d55'; ctx.fillRect(0, y0, W, y1 - y0);
           ctx.globalAlpha = 0.9;
-          neonText('!', W / 2, (y0 + y1) / 2 + 12, 34, '#ff2d55');
+          neonText(bm.track && lt < 0.55 ? '!!' : '!', W / 2, (y0 + y1) / 2 + 12, 34, '#ff2d55');
         } else {
           const f = 1 - Math.min(1, (lt - 1.0) / 0.45);
           ctx.globalAlpha = 0.35 + 0.5 * f;
@@ -1997,6 +2083,13 @@
       }
     }
     for (const s of b.shots) drawBossShot(s, col);
+    if (b.rage) {
+      // aura rosie pulsanta in faza ENRAGED
+      ctx.globalAlpha = 0.18 + 0.12 * Math.sin(tNow * 9);
+      ctx.fillStyle = '#ff2d55'; ctx.shadowBlur = 30; ctx.shadowColor = '#ff2d55';
+      ctx.beginPath(); ctx.arc(bx, by, 62, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    }
     ctx.translate(bx, by);
     const charge = a ? Math.min(1, a.t / 0.8) : 0;
     if (b.def.id === 'hive') drawHive(charge);
@@ -2572,7 +2665,7 @@
       }
       if (bossMsgT > 0) {
         ctx.globalAlpha = Math.min(1, bossMsgT * 2);
-        neonText(bossMsg, W / 2, H / 2 - 40, 22, bossMsg.startsWith('WARNING') ? '#ff2d55' : '#ffd700');
+        neonText(bossMsg, W / 2, H / 2 - 40, 22, bossMsg.startsWith('WARNING') || bossMsg.endsWith('ENRAGED!') ? '#ff2d55' : '#ffd700');
         ctx.globalAlpha = 1;
       }
 
@@ -3392,7 +3485,68 @@
     render();
     requestAnimationFrame(loop);
   }
+  // ---------- INCALZIRE ----------
+  // La primul run, codul de joc si efectele grafice (glow, gradienti) se compilau abia cand apareau
+  // prima data -> primele secunde sacadate, iar limita de pas (33 ms) le transforma in "slow motion".
+  // Rulam invizibil, o singura data la pornire, cateva cadre cu toate obstacolele, boss-ii si efectele.
+  function prewarm() {
+    const realRandom = Math.random;
+    try {
+      state = S.PLAY; reset('endless');
+      const step = () => { player.inv = 99; update(1 / 60); render(); };
+      const shift = list => { for (const o of list) o.x -= W * 0.45 + 60; };
+      const place = (fn, c) => {
+        const o0 = obstacles.length, c0 = coins.length, p0 = powerups.length, q0 = portals.length;
+        Math.random = () => c;
+        try { fn(); } finally { Math.random = realRandom; }
+        shift(obstacles.slice(o0)); shift(coins.slice(c0)); shift(powerups.slice(p0)); shift(portals.slice(q0));
+        step(); step();
+      };
+      const clear = () => { obstacles = []; coins = []; powerups = []; portals = []; };
+      // obstacole clasice, monede, power-up, portal
+      for (const c of [0.1, 0.45, 0.65, 0.74, 0.8, 0.9, 0.95]) { place(spawn, c); clear(); }
+      place(spawnPortal, 0.5); clear();
+      // obstacole noi (rotor / bloc mobil / warp)
+      for (const c of [0.1, 0.5, 0.9]) { place(() => spawnNew(W + 60), c); clear(); }
+      // efectele power-up-urilor
+      shield = true; magnetT = 1; slowmoT = 0.5; goldRushT = 0.5; step(); step();
+      // boss-ii cu toate atacurile (raze + proiectile in ecran)
+      for (let i = 0; i < BOSSES.length; i++) {
+        startBoss(15, i); boss.enter = 1; boss.rage = i === 0;
+        for (const kind of boss.def.atks) {
+          const a = makeBossAtk(boss, kind, false);
+          for (const e of a.sched) for (const sh of e.fn()) { sh.atk = a; sh.x = W * 0.5; boss.shots.push(sh); }
+          a.sched = []; boss.atk = a;
+          a.t = 0.5; step(); a.t = 1.1; step();
+          boss.shots = [];
+        }
+        boss = null;
+      }
+      // un ultim cadru cu de toate deodata, acoperit de un strat aproape opac: cadrele de mai sus
+      // sunt sterse de clearRect inainte sa ajunga la GPU, acesta chiar se deseneaza (invizibil)
+      for (const c of [0.1, 0.45, 0.74, 0.8, 0.95]) place(spawn, c);
+      for (const c of [0.1, 0.5, 0.9]) place(() => spawnNew(W + 60), c);
+      place(spawnPortal, 0.5);
+      startBoss(15, 2); boss.enter = 1; boss.rage = true;
+      boss.atk = makeBossAtk(boss, 'wallbeam', false); boss.atk.t = 1.1;
+      burst(W / 2, H / 2, '#ff2d55', 20);
+      player.inv = 99; render();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 0.97; ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+    } catch (e) {
+      // incalzirea e doar o optimizare: daca ceva esueaza, jocul porneste normal
+    } finally {
+      Math.random = realRandom;
+    }
+    boss = null; shield = false;
+    reset('endless');
+    state = S.MENU;
+  }
+
+  createAudio();
   reset('endless');
+  prewarm();
   loadSave();
   adsInit();                                          // AdMob (doar in aplicatie)
   document.addEventListener('deviceready', iapInit); // Google Play Billing (doar in aplicatie)
