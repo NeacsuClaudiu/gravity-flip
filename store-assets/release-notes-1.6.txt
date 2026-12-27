@@ -1,0 +1,10 @@
+<en-US>
+NEW in 1.6:
+• World 3 "Solar Forge": levels 61-90 with crushing pistons
+• New boss SOLARIS: bouncing fireballs, meteors, fire pillars, eclipse
+• Mystery Box: a random power, good or bad, plus bonus coins
+• New power-ups: Ghost (phase through obstacles) and 2X Coins
+• New portals: Low Gravity and Blackout
+• Upgrades shop: longer power-ups, coin bonus, start shield
+• 7 new characters and 3 new trails
+</en-US>

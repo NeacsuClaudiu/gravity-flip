@@ -50,7 +50,7 @@
     minGapTime: 0.38, wallGap: 250,
     magnetDur: 7, magnetRange: 170,
     slowmoDur: 4, slowmoFactor: 0.55,
-    goldDur: 6,
+    goldDur: 6, ghostDur: 5, doubleDur: 8,
     portalEvery: [22, 34], portalDur: 11,
     comboWindow: 2.5, comboMax: 5,
     crateCost: 250,
@@ -104,6 +104,14 @@
     { id: 'octo',      name: 'Octopus',   rarity: 1, season: null, trail: () => '#c86bff' },
     { id: 'phoenix',   name: 'Phoenix',   rarity: 2, season: null, trail: () => '#ffb020' },
     { id: 'void',      name: 'Black Hole', rarity: 2, season: null, trail: () => '#9b5cff' },
+    // 1.6
+    { id: 'bee',       name: 'Bee',       rarity: 0, season: null, trail: () => '#ffcf33' },
+    { id: 'cactus',    name: 'Cactus',    rarity: 0, season: null, trail: () => '#3cc463' },
+    { id: 'ufo',       name: 'UFO',       rarity: 1, season: null, trail: () => '#8cffc8' },
+    { id: 'wizard',    name: 'Wizard',    rarity: 1, season: null, trail: () => '#a77bff' },
+    { id: 'snowman',   name: 'Snowman',   rarity: 1, season: 1,    trail: () => '#cfe9ff' },
+    { id: 'solar',     name: 'Solar Core', rarity: 2, season: null, trail: () => '#ffb020' },
+    { id: 'glitch',    name: 'Glitch',    rarity: 2, season: null, trail: () => (Math.floor(tNow * 10) % 2 ? '#00e5ff' : '#ff2d95') },
   ];
   // dare (trail) - se castiga tot din Ball Claw; culoarea vine de la personaj (in afara de Rainbow)
   const TRAILS = [
@@ -114,6 +122,9 @@
     { id: 'zap',     name: 'Lightning Trail', rarity: 1 },
     { id: 'flame',   name: 'Flame Trail',     rarity: 2 },
     { id: 'ribbon',  name: 'Rainbow Ribbon',  rarity: 2 },
+    { id: 'hearts',  name: 'Heart Trail',     rarity: 0 },
+    { id: 'matrix',  name: 'Code Trail',      rarity: 1 },
+    { id: 'galaxy',  name: 'Galaxy Trail',    rarity: 2 },
   ];
   const trailById = id => TRAILS.find(t => t.id === id) || TRAILS[0];
   const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
@@ -390,6 +401,117 @@
         ctx.fillStyle = '#ffffff'; ctx.fillRect(-5*u, -3*u, 3*u, 3*u); ctx.fillRect(2*u, -3*u, 3*u, 3*u);
         break;
       }
+      case 'bee': {
+        const fl = Math.sin(tNow * 30) * 2*u;
+        ctx.fillStyle = 'rgba(220,240,255,0.75)';
+        ctx.beginPath(); ctx.ellipse(-6*u, -h - 1*u, 4.5*u, 6.5*u + fl, -0.5, 0, Math.PI*2); ctx.ellipse(6*u, -h - 1*u, 4.5*u, 6.5*u - fl, 0.5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#2a1600';
+        ctx.beginPath(); ctx.moveTo(-h + 1*u, 2*u); ctx.lineTo(-h - 6*u, 4*u); ctx.lineTo(-h + 1*u, 7*u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffcf33'; roundRect(-h, -h, s, s, 8*u); ctx.fill();
+        ctx.fillStyle = '#2a1600'; ctx.fillRect(-h + 1*u, -1*u, s - 2*u, 4*u); ctx.fillRect(-h + 2*u, 7*u, s - 4*u, 4*u);
+        ctx.fillRect(-7*u, -9*u, 4*u, 4.5*u); ctx.fillRect(3*u, -9*u, 4*u, 4.5*u);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-6*u, -8.5*u, 1.5*u, 1.5*u); ctx.fillRect(4*u, -8.5*u, 1.5*u, 1.5*u);
+        ctx.strokeStyle = '#2a1600'; ctx.lineWidth = 1.5*u;
+        ctx.beginPath(); ctx.moveTo(-4*u, -h); ctx.lineTo(-7*u, -h - 6*u); ctx.moveTo(4*u, -h); ctx.lineTo(7*u, -h - 6*u); ctx.stroke();
+        break;
+      }
+      case 'cactus': {
+        ctx.fillStyle = '#2fa84f';
+        roundRect(-h - 5*u, -1*u, 7*u, 10*u, 3*u); ctx.fill();
+        roundRect(h - 2*u, -8*u, 7*u, 10*u, 3*u); ctx.fill();
+        const cg = ctx.createLinearGradient(-h, 0, h, 0);
+        cg.addColorStop(0, '#2fa84f'); cg.addColorStop(0.5, '#4fd873'); cg.addColorStop(1, '#2a9a48');
+        ctx.fillStyle = cg; roundRect(-h + 2*u, -h + 2*u, s - 4*u, s - 2*u, 7*u); ctx.fill();
+        ctx.strokeStyle = 'rgba(20,90,40,0.55)'; ctx.lineWidth = 1.2*u;
+        ctx.beginPath(); ctx.moveTo(-5*u, -h + 6*u); ctx.lineTo(-5*u, h - 3*u); ctx.moveTo(5*u, -h + 6*u); ctx.lineTo(5*u, h - 3*u); ctx.stroke();
+        ctx.strokeStyle = '#eaffef'; ctx.lineWidth = 1*u;
+        ctx.beginPath();
+        for (const [tx, ty] of [[-h + 2*u, -2*u], [h - 2*u, 6*u], [-h + 2*u, 8*u], [h - 2*u, -4*u]]) { ctx.moveTo(tx, ty); ctx.lineTo(tx + (tx < 0 ? -2.5*u : 2.5*u), ty - 1*u); }
+        ctx.stroke();
+        ctx.fillStyle = '#ff5fa2';
+        for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; ctx.beginPath(); ctx.arc(Math.cos(a) * 3*u, -h + 1*u + Math.sin(a) * 3*u, 2.2*u, 0, Math.PI*2); ctx.fill(); }
+        ctx.fillStyle = '#ffe14d'; ctx.beginPath(); ctx.arc(0, -h + 1*u, 1.8*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#0c3a1c'; ctx.fillRect(-6*u, -4*u, 3*u, 4*u); ctx.fillRect(3*u, -4*u, 3*u, 4*u);
+        ctx.strokeStyle = '#0c3a1c'; ctx.lineWidth = 1.4*u;
+        ctx.beginPath(); ctx.arc(0, 3*u, 3*u, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        break;
+      }
+      case 'ufo': {
+        ctx.fillStyle = 'rgba(140,255,200,0.22)';
+        ctx.beginPath(); ctx.moveTo(-5*u, 6*u); ctx.lineTo(5*u, 6*u); ctx.lineTo(10*u, h + 3*u); ctx.lineTo(-10*u, h + 3*u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(140,230,255,0.55)';
+        ctx.beginPath(); ctx.ellipse(0, -2*u, 9*u, 11*u, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#7CFC00'; ctx.beginPath(); ctx.arc(0, -5*u, 4.5*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#05060f'; ctx.fillRect(-3*u, -6.5*u, 2*u, 2.6*u); ctx.fillRect(1*u, -6.5*u, 2*u, 2.6*u);
+        const ug = ctx.createLinearGradient(0, -3*u, 0, 7*u);
+        ug.addColorStop(0, '#eef3fb'); ug.addColorStop(1, '#68728c');
+        ctx.fillStyle = ug; ctx.beginPath(); ctx.ellipse(0, 1.5*u, h + 1*u, 6*u, 0, 0, Math.PI*2); ctx.fill();
+        for (let i = -2; i <= 2; i++) {
+          ctx.fillStyle = (Math.floor(tNow * 8) + i + 10) % 2 ? '#ffd23b' : '#ff2d95';
+          ctx.beginPath(); ctx.arc(i * 5.5*u, 2.5*u, 1.7*u, 0, Math.PI*2); ctx.fill();
+        }
+        break;
+      }
+      case 'wizard': {
+        body('#3d1f8f');
+        ctx.fillStyle = '#ffd9b8'; ctx.fillRect(-h + 4*u, -h + 4*u, s - 8*u, 11*u);
+        ctx.fillStyle = '#f0f4ff';
+        ctx.beginPath(); ctx.moveTo(-h + 3*u, 1*u); ctx.lineTo(h - 3*u, 1*u); ctx.lineTo(4*u, h - 1*u); ctx.lineTo(0, h + 3*u); ctx.lineTo(-4*u, h - 1*u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1a1c2e'; ctx.fillRect(-6*u, -6*u, 3*u, 3*u); ctx.fillRect(3*u, -6*u, 3*u, 3*u);
+        ctx.fillStyle = '#5b2bd6';
+        ctx.beginPath(); ctx.moveTo(-h - 3*u, -h + 4*u); ctx.lineTo(h + 3*u, -h + 4*u); ctx.lineTo(4*u, -h - 13*u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffe14d';
+        ctx.beginPath();
+        for (let q = 0; q < 8; q++) { const rr = q % 2 ? 1.2*u : 3*u, aa = q / 8 * Math.PI * 2 + tNow * 2; ctx.lineTo(1*u + Math.cos(aa) * rr, -h - 3*u + Math.sin(aa) * rr); }
+        ctx.closePath(); ctx.fill();
+        break;
+      }
+      case 'snowman': {
+        ctx.fillStyle = '#f4f8ff';
+        ctx.beginPath(); ctx.arc(0, 5*u, 10*u, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -8*u, 7.5*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#1b2233'; ctx.fillRect(-7.5*u, -h - 1.5*u, 15*u, 2.5*u); ctx.fillRect(-4.5*u, -h - 9*u, 9*u, 8*u);
+        ctx.fillStyle = '#ff2d55'; ctx.fillRect(-4.5*u, -h - 3.5*u, 9*u, 2*u);
+        ctx.fillStyle = '#1b2233';
+        ctx.beginPath(); ctx.arc(-3*u, -9.5*u, 1.3*u, 0, Math.PI*2); ctx.arc(3*u, -9.5*u, 1.3*u, 0, Math.PI*2); ctx.arc(0, 4*u, 1.3*u, 0, Math.PI*2); ctx.arc(0, 9*u, 1.3*u, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#ff8c1a';
+        ctx.beginPath(); ctx.moveTo(0, -7.5*u); ctx.lineTo(8*u, -6.5*u); ctx.lineTo(0, -5.3*u); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ff2d55'; ctx.fillRect(-7*u, -2*u, 14*u, 3*u); ctx.fillRect(3*u, -1*u, 3*u, 7*u);
+        break;
+      }
+      case 'solar': {
+        ctx.save(); ctx.rotate(tNow * 1.5);
+        for (let i = 0; i < 8; i++) {
+          const a = i / 8 * Math.PI * 2, rr = h + 3*u + Math.sin(tNow * 6 + i) * 1.5*u;
+          ctx.fillStyle = i % 2 ? '#ff7a1a' : '#ffd23b';
+          ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.3) * 9*u, Math.sin(a - 0.3) * 9*u); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); ctx.lineTo(Math.cos(a + 0.3) * 9*u, Math.sin(a + 0.3) * 9*u); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        const sg2 = ctx.createRadialGradient(-3*u, -3*u, 1*u, 0, 0, 11*u);
+        sg2.addColorStop(0, '#fffbe0'); sg2.addColorStop(0.55, '#ffd23b'); sg2.addColorStop(1, '#ff7a1a');
+        ctx.fillStyle = sg2; ctx.beginPath(); ctx.arc(0, 0, 11*u, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#7a2200'; ctx.lineWidth = 1.6*u;
+        ctx.beginPath(); ctx.arc(-4*u, -1*u, 2*u, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(4*u, -1*u, 2*u, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 3*u, 3.5*u, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,90,90,0.5)'; ctx.fillRect(-8*u, 2*u, 3*u, 2*u); ctx.fillRect(5*u, 2*u, 3*u, 2*u);
+        break;
+      }
+      case 'glitch': {
+        const fr = v => v - Math.floor(v), j = Math.floor(tNow * 12);
+        ctx.fillStyle = 'rgba(255,40,110,0.85)'; ctx.fillRect(-h - 2*u, -h, s, s);
+        ctx.fillStyle = 'rgba(0,229,255,0.85)'; ctx.fillRect(-h + 2*u, -h, s, s);
+        ctx.fillStyle = '#14162e'; ctx.fillRect(-h, -h, s, s);
+        for (let k = 0; k < 3; k++) {
+          const r1 = fr(Math.sin((j + k * 7) * 78.233) * 43758.5453), r2 = fr(Math.sin((j * 3 + k) * 12.9898) * 43758.5453);
+          ctx.fillStyle = k % 2 ? '#00e5ff' : '#ff2d95';
+          ctx.fillRect(-h + (r2 - 0.5) * 8*u, -h + r1 * (s - 3*u), s, 2.5*u);
+        }
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-7*u, -6*u, 4*u, 4*u); ctx.fillRect(3*u, -6*u, 4*u, 4*u);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4*u;
+        ctx.beginPath(); ctx.moveTo(-6*u, 5*u); ctx.lineTo(-3*u, 3*u); ctx.lineTo(0, 5*u); ctx.lineTo(3*u, 3*u); ctx.lineTo(6*u, 5*u); ctx.stroke();
+        break;
+      }
       default: // cub
         body(ch.trail(gd));
         eyes('#05060f', -7*u);
@@ -436,19 +558,42 @@
   tiered('bo', v => 'Defeat ' + v + (v === 1 ? ' boss' : ' bosses'), [1, 5, 20, 60],                       [100, 250, 600, 1500], st => st.bosses || 0);
   special('sp_world2', 'Clear World 2 (level 60)',                1500, (st, sv) => !!sv.lvl.stars[60]);
   special('sp_trail3', 'Own 3 trails',                            150, (st, sv) => (sv.trails || []).length >= 4);
+  // 1.6
+  special('sp_world3', 'Clear World 3 (level 90)',                2500, (st, sv) => !!sv.lvl.stars[90]);
+  special('sp_solaris', 'Defeat SOLARIS',                         300, st => !!st.solaris);
+  tiered('mb', v => 'Open ' + v + ' mystery boxes',               [5, 25, 100, 300],   [50, 150, 400, 1000], st => st.mystery || 0);
+  tiered('gh', v => 'Phase through ' + v + ' obstacles',          [10, 60, 250],       [60, 200, 600],       st => st.phased || 0);
+  tiered('ug', v => 'Buy ' + v + (v === 1 ? ' upgrade' : ' upgrades'), [1, 10, 26], [50, 300, 1500],      (st, sv) => upgTotal(sv));
+  special('sp_trail6', 'Own 6 trails',                            400, (st, sv) => (sv.trails || []).length >= 7);
 
   // ---------- SALVARE ----------
   function freshStats() {
     return { totalDist: 0, totalCoins: 0, totalFlips: 0, runs: 0, rareCoins: 0, powerups: 0, portals: 0,
       bestScore: 0, bestRunDist: 0, bestRunCoins: 0, crates: 0,
-      noPowerRun: false, noFlipRun: false, earlyDeath: false, tripleRare: false, portalSurvived: false, dailyPlayed: false, bosses: 0 };
+      noPowerRun: false, noFlipRun: false, earlyDeath: false, tripleRare: false, portalSurvived: false, dailyPlayed: false, bosses: 0,
+      mystery: 0, phased: 0, solaris: false };
   }
+
+  // ---------- MAGAZIN DE UPGRADE-URI (permanente, platite cu banuti) ----------
+  const UPGRADES = [
+    { id: 'magnet', name: 'MAGNET',       col: '#ffd700', max: 5, desc: 'Magnet lasts longer',      info: lv => (TUNE.magnetDur * (1 + 0.2 * lv)).toFixed(1) + 's' },
+    { id: 'slowmo', name: 'SLOW-MO',      col: '#7db3ff', max: 5, desc: 'Slow-mo lasts longer',     info: lv => (TUNE.slowmoDur * (1 + 0.2 * lv)).toFixed(1) + 's' },
+    { id: 'gold',   name: 'GOLD RUSH',    col: '#ffb300', max: 5, desc: 'Gold Rush lasts longer',   info: lv => (TUNE.goldDur * (1 + 0.2 * lv)).toFixed(1) + 's' },
+    { id: 'ghost',  name: 'GHOST',        col: '#c9a6ff', max: 5, desc: 'Ghost mode lasts longer',  info: lv => (TUNE.ghostDur * (1 + 0.2 * lv)).toFixed(1) + 's' },
+    { id: 'bonus',  name: 'COIN BONUS',   col: '#ffd700', max: 5, desc: 'Extra coins after a run', info: lv => '+' + lv * 10 + '%' },
+    { id: 'shield', name: 'START SHIELD', col: '#00ff9d', max: 1, desc: 'Start every run shielded', info: lv => lv ? 'ON' : 'OFF' },
+  ];
+  const UPG_COST = [200, 450, 900, 1600, 2500];
+  const upgCost = (u, lv) => u.id === 'shield' ? 1500 : UPG_COST[lv];
+  function upgLv(id) { return (save && save.upg && save.upg[id]) || 0; }
+  function upgTotal(sv) { return Object.values((sv && sv.upg) || {}).reduce((a, b) => a + b, 0); }
   let save = {
     v: 2, best: 0, wallet: 0, skin: 'cub', unlocked: ['cub'], trails: ['basic'], trail: 'basic', sound: true, noAds: false, freeClaw: '',
     name: 'Player' + (1000 + Math.floor(Math.random() * 9000)),
     m: { dist: { t: 0, p: 0 }, coins: { t: 0, p: 0 }, flips: { t: 0, p: 0 } },
     ach: [], stats: freshStats(),
     lvl: { max: 1, stars: {} },
+    upg: {},
   };
   const soundOn = () => save.sound !== false;
   // ---------- CRAZYGAMES (doar cand pagina include SDK-ul lor - build-ul scripts/build-crazygames.mjs) ----------
@@ -507,6 +652,8 @@
         if (!save.ach) save.ach = [];
         if (!save.lvl) save.lvl = { max: 1, stars: {} };
         if (save.lvl.stars[30] && save.lvl.max < 31) save.lvl.max = 31; // lumea 2 noua
+        if (save.lvl.stars[60] && save.lvl.max < 61) save.lvl.max = 61; // lumea 3 noua (1.6)
+        if (!save.upg) save.upg = {};
         if (!save.trails) save.trails = ['basic'];
         if (!save.trail) save.trail = 'basic';
         best = save.best;
@@ -659,8 +806,8 @@
   }
 
   // ---------- STATE ----------
-  const S = { MENU: 0, PLAY: 1, DEAD: 2, ACH: 3, CRATE: 4, LVL: 5, LVLDONE: 6 };
-  const LVL_COUNT = 60; // lumea 1: 1-30, lumea 2: 31-60
+  const S = { MENU: 0, PLAY: 1, DEAD: 2, ACH: 3, CRATE: 4, LVL: 5, LVLDONE: 6, SHOP: 7 };
+  const LVL_COUNT = 90; // lumea 1: 1-30, lumea 2: 31-60, lumea 3: 61-90
   const lvlLenM = n => 350 + n * 60; // lungimea nivelului in metri
   let state = S.MENU;
   let best = 0;
@@ -680,13 +827,15 @@
   let speed, dist, coinCount, coinPoints, gravDir, flips;
   let spawnTimer, portalTimer, shake, flashT, tNow = 0;
   let magnetT, slowmoT, shield, goldRushT, goldSpawnT, goldPhase, puBag = [];
+  let ghostT = 0, doubleT = 0, extraCoins = 0, runMystery = 0, runPhased = 0, runBonusCoins = 0;
+  let popMsg = '', popMsgT = 0, popCol = '#00ff9d', darkLvl = 0, trailN = 0;
   let combo, comboT;
   let boss = null, bossMsg = '', bossMsgT = 0, nextBossT = 0, bossIdx = 0;
   let effect, effectT;
   let runTime, runPower, runRare, runPortals, runPortalSurv;
   // revive / 2x coins (rewarded) + contorizare pe segmente ca revive-ul sa nu dubleze statisticile
   let runRevived, runDoubled, runCounted;
-  let bankedM, bankedCoins, bankedFlips, bankedRare, bankedPower, bankedPortals;
+  let bankedM, bankedCoins, bankedFlips, bankedRare, bankedPower, bankedPortals, bankedMystery = 0, bankedPhased = 0;
 
   function reset(m, n) {
     mode = m || 'endless';
@@ -697,14 +846,18 @@
     player = { x: 90, y: 0, vy: 0, grounded: true, inv: 0 };
     obstacles = []; coins = []; powerups = []; portals = []; particles = []; trail = [];
     // lumea 2 creste mai lent viteza (are deja obstacole mai grele)
-    speed = TUNE.baseSpeed + (mode === 'level' ? Math.min(lvlN, 30) * 8 + Math.max(0, lvlN - 30) * 5 : 0);
+    // lumea 3 creste si mai lent (pistoane + boss nou)
+    speed = TUNE.baseSpeed + (mode === 'level' ? Math.min(lvlN, 30) * 8 + Math.min(Math.max(0, lvlN - 30), 30) * 5 + Math.max(0, lvlN - 60) * 3 : 0);
     lvlCoinsSpawned = 0;
     dist = 0; coinCount = 0; coinPoints = 0; flips = 0;
     gravDir = 1;
     spawnTimer = 1.2;
     portalTimer = rand(TUNE.portalEvery[0], TUNE.portalEvery[1]) * 0.6;
     shake = 0; flashT = 0;
-    magnetT = 0; slowmoT = 0; shield = false; goldRushT = 0; goldSpawnT = 0; goldPhase = 0; puBag = [];
+    magnetT = 0; slowmoT = 0; goldRushT = 0; goldSpawnT = 0; goldPhase = 0; puBag = [];
+    shield = upgLv('shield') > 0; // upgrade START SHIELD
+    ghostT = 0; doubleT = 0; extraCoins = 0; runMystery = 0; runPhased = 0; runBonusCoins = 0; popMsgT = 0; darkLvl = 0;
+    bankedMystery = 0; bankedPhased = 0;
     combo = 1; comboT = 0;
     effect = null; effectT = 0;
     runTime = 0; runPower = 0; runRare = 0; runPortals = 0; runPortalSurv = false;
@@ -785,7 +938,8 @@
     }
     if (inZone(x, y, menuZones.crate)) { openCrate(); return true; }
     if (inZone(x, y, menuZones.daily)) { state = S.PLAY; reset('daily'); return true; }
-    if (inZone(x, y, menuZones.levels)) { lvlPage = save.lvl.max > 30 ? 1 : 0; state = S.LVL; sfx('coin'); return true; }
+    if (inZone(x, y, menuZones.levels)) { lvlPage = worldOf(save.lvl.max) - 1; state = S.LVL; sfx('coin'); return true; }
+    if (inZone(x, y, menuZones.shop))   { state = S.SHOP; sfx('coin'); return true; }
     if (inZone(x, y, menuZones.ach))   { achPage = 0; state = S.ACH; sfx('coin'); return true; }
     if (inZone(x, y, menuZones.noads)) { buyNoAds(); return true; }
     if (inZone(x, y, menuZones.freeclaw)) {
@@ -835,7 +989,8 @@
       return;
     }
     if (state === S.LVL) {
-      if (inZone(x, y, lvlArrows && lvlArrows.prev) || inZone(x, y, lvlArrows && lvlArrows.next)) { lvlPage = 1 - lvlPage; sfx('coin'); return; }
+      if (inZone(x, y, lvlArrows && lvlArrows.prev)) { lvlPage = (lvlPage + 2) % 3; sfx('coin'); return; }
+      if (inZone(x, y, lvlArrows && lvlArrows.next)) { lvlPage = (lvlPage + 1) % 3; sfx('coin'); return; }
       if (lvlZones) for (const z of lvlZones) {
         if (inZone(x, y, z)) {
           if (z.n <= save.lvl.max) { state = S.PLAY; reset('level', z.n); }
@@ -850,6 +1005,13 @@
       if (inZone(x, y, lvlDoneZones && lvlDoneZones.replay)) { state = S.PLAY; reset('level', lvlN); return; }
       if (inZone(x, y, lvlDoneZones && lvlDoneZones.menu))   { state = S.MENU; sfx('coin'); return; }
       return;
+    }
+    if (state === S.SHOP) {
+      if (shopZones) for (const z of shopZones) {
+        if (inZone(x, y, z)) { buyUpgrade(z.u); return; }
+      }
+      if (inZone(x, y, shopBack)) { state = S.MENU; sfx('coin'); return; }
+      return; // tap in gol nu iese (ca sa nu inchizi din greseala magazinul)
     }
     if (state === S.ACH) {
       if (inZone(x, y, achZones && achZones.prev)) { achPage = Math.max(0, achPage - 1); sfx('coin'); return; }
@@ -879,30 +1041,34 @@
   // sansa obstacolelor noi (rotor / bloc mobil / poarta warp). Nivelurile 1-30 NU apeleaza R() in plus,
   // ca harta lor (cu seed) sa ramana exact aceeasi ca inainte
   function newObsChance() {
-    if (mode === 'level') return lvlN > 30 ? 0.30 : 0;
-    return dist >= 3000 ? 0.18 : 0; // endless + daily: dupa primii 300 m
+    if (mode === 'level') return lvlN > 60 ? 0.40 : lvlN > 30 ? 0.30 : 0;
+    return dist >= 3000 ? 0.20 : 0; // endless + daily: dupa primii 300 m
   }
+  // continut 1.6 (pistoane, power-up-uri noi, mystery box, portaluri noi): peste tot in afara de
+  // nivelurile 1-60, ale caror harti (cu seed) raman exact ca inainte
+  const legacyLvl = () => mode === 'level' && lvlN <= 60;
+  function worldOf(n) { return n > 60 ? 3 : n > 30 ? 2 : 1; }
 
-  function spawnNew(px) {
-    const playH = H - 2 * TUNE.floorH;
-    const k = R();
-    if (k < 0.4) {
-      // laser rotativ: UN brat care se invarte in jurul pivotului din mijloc ->
-      // jumatatea opusa bratului e mereu libera (bara dubla era un perete vertical)
-      const L = playH / 2 - 10;
-      const w = (R() < 0.5 ? -1 : 1) * (1.25 + R() * 0.5);
-      obstacles.push({ type: 'rotor', x: px + L, cy: H / 2, L, len: L, a: R() * Math.PI, w, t: 0 });
-      coins.push({ x: px + L, y: TUNE.floorH + 22, taken: false, rare: false });
-      coins.push({ x: px + L, y: H - TUNE.floorH - 22, taken: false, rare: false });
-      lvlCoinsSpawned += 2;
-      return (2 * L + 60) / Math.max(260, speed);
-    } else if (k < 0.75) {
-      // blocuri-fierastrau care urca si coboara intre sine (1 sau 2, in contratimp)
-      const n = R() < 0.5 ? 1 : 2, ph = R() * Math.PI * 2, w = 2.2 + R() * 0.7;
-      for (let i = 0; i < n; i++) obstacles.push({ type: 'mover', x: px + i * 170, ph: ph + i * Math.PI, w, t: 0, sz: 34 });
-      coinLine(px + 60, R() < 0.5, 2);
-      return n === 2 ? 170 / Math.max(260, speed) : 0;
-    }
+  // helperele consuma R() in aceeasi ordine ca vechiul spawnNew -> lumea 2 ramane identica
+  function spawnRotor(px) {
+    // laser rotativ: UN brat care se invarte in jurul pivotului din mijloc ->
+    // jumatatea opusa bratului e mereu libera (bara dubla era un perete vertical)
+    const L = (H - 2 * TUNE.floorH) / 2 - 10;
+    const w = (R() < 0.5 ? -1 : 1) * (1.25 + R() * 0.5);
+    obstacles.push({ type: 'rotor', x: px + L, cy: H / 2, L, len: L, a: R() * Math.PI, w, t: 0 });
+    coins.push({ x: px + L, y: TUNE.floorH + 22, taken: false, rare: false });
+    coins.push({ x: px + L, y: H - TUNE.floorH - 22, taken: false, rare: false });
+    lvlCoinsSpawned += 2;
+    return (2 * L + 60) / Math.max(260, speed);
+  }
+  function spawnMover(px) {
+    // blocuri-fierastrau care urca si coboara intre sine (1 sau 2, in contratimp)
+    const n = R() < 0.5 ? 1 : 2, ph = R() * Math.PI * 2, w = 2.2 + R() * 0.7;
+    for (let i = 0; i < n; i++) obstacles.push({ type: 'mover', x: px + i * 170, ph: ph + i * Math.PI, w, t: 0, sz: 34 });
+    coinLine(px + 60, R() < 0.5, 2);
+    return n === 2 ? 170 / Math.max(260, speed) : 0;
+  }
+  function spawnWarp(px) {
     // poarta warp: te muta pe sina opusa; dupa ea vin tepi pe partea portii
     const top = R() < 0.5;
     obstacles.push({ type: 'warp', x: px, top, used: false });
@@ -910,12 +1076,61 @@
     coinLine(px + 70, !top, 4);
     return 250 / Math.max(260, speed);
   }
+  function spawnNew(px) {
+    const k = R();
+    if (k < 0.4) return spawnRotor(px);
+    if (k < 0.75) return spawnMover(px);
+    return spawnWarp(px);
+  }
+
+  // PISTON (lumea 3 "SOLAR FORGE"): presa care loveste de pe o sina pana la 62% din inaltime ->
+  // sina opusa e mereu libera. Sub piston (pe sina lui) sunt banuti: risc / rasplata.
+  const PISTON_W = 46;
+  const pistonLen = () => (H - 2 * TUNE.floorH) * 0.62;
+  function pistonExt(o) {
+    const u = ((o.t + o.ph) % o.per) / o.per;
+    if (u < 0.42) return 0;                                  // retras
+    if (u < 0.50) { const f = (u - 0.42) / 0.08; return f * f; } // loveste (rapid)
+    if (u < 0.78) return 1;                                  // tine apasat
+    const f = (u - 0.78) / 0.22; return (1 - f) * (1 - f);   // se retrage
+  }
+  // 0..1: cat de aproape e lovitura (avertizare care se aprinde inainte)
+  function pistonWarn(o) {
+    const u = ((o.t + o.ph) % o.per) / o.per;
+    return u >= 0.22 && u < 0.42 ? (u - 0.22) / 0.2 : 0;
+  }
+  function spawnPiston(px) {
+    const n = 1 + Math.floor(R() * 3);
+    let top = R() < 0.5;
+    const gap = Math.max(260, speed * 0.55); // destul ca sa schimbi sina intre doua pistoane apasate
+    for (let i = 0; i < n; i++) {
+      const per = 1.3 + R() * 0.5;
+      obstacles.push({ type: 'piston', x: px + i * gap, top, per, ph: R() * per, t: 0 });
+      if (n === 1) {
+        // banuti pe sina pistonului (risc) + uneori un diamant
+        coins.push({ x: px + PISTON_W / 2, y: top ? TUNE.floorH + 22 : H - TUNE.floorH - 22, taken: false, rare: R() < 0.3 });
+        lvlCoinsSpawned++;
+      } else {
+        coins.push({ x: px + i * gap + PISTON_W / 2, y: top ? H - TUNE.floorH - 22 : TUNE.floorH + 22, taken: false, rare: false });
+        lvlCoinsSpawned++;
+      }
+      top = !top;
+    }
+    return ((n - 1) * gap + PISTON_W + 60) / Math.max(260, speed);
+  }
+  function spawnW3(px) {
+    const k = R();
+    if (k < 0.40) return spawnPiston(px);
+    if (k < 0.60) return spawnRotor(px);
+    if (k < 0.82) return spawnMover(px);
+    return spawnWarp(px);
+  }
 
   // intoarce secunde EXTRA de pauza pana la urmatorul spawn (pentru obstacole lungi)
   function spawn() {
     const px = W + 60;
     const pn = newObsChance();
-    if (pn > 0 && R() < pn) return spawnNew(px);
+    if (pn > 0 && R() < pn) return legacyLvl() ? spawnNew(px) : spawnW3(px);
     const r = R();
     if (r < 0.34) {
       const onCeil = R() < 0.5;
@@ -972,11 +1187,15 @@
         coins.push({ x: px + 4 * 42 + 30, y, taken: false, rare: true });
         lvlCoinsSpawned++;
       }
+      // 1.6: uneori un MYSTERY BOX dupa sirul de banuti (nu si in nivelurile 1-60)
+      if (!legacyLvl() && R() < 0.22) powerups.push({ x: px + 4 * 42 + 110, y: H / 2 + rand(-40, 40), kind: 'mystery', taken: false });
     } else {
-      // "shuffled bag": fiecare ciclu de 4 contine toate powerup-urile o singura data,
-      // in ordine aleatorie -> exact 25% fiecare, fara acelasi powerup de 2+ ori la rand
+      // "shuffled bag": fiecare ciclu contine toate powerup-urile o singura data,
+      // in ordine aleatorie -> procente fixe, fara acelasi powerup de 2+ ori la rand
+      // (nivelurile 1-60 pastreaza sacul vechi de 4, ca hartile lor sa nu se schimbe)
       if (!puBag.length) {
-        puBag = ['magnet', 'shield', 'slowmo', 'gold'];
+        puBag = legacyLvl() ? ['magnet', 'shield', 'slowmo', 'gold']
+          : ['magnet', 'shield', 'slowmo', 'gold', 'ghost', 'double', 'mystery', 'mystery'];
         for (let i = puBag.length - 1; i > 0; i--) {
           const j = Math.floor(R() * (i + 1));
           const t = puBag[i]; puBag[i] = puBag[j]; puBag[j] = t;
@@ -1013,6 +1232,9 @@
         if (Math.hypot(x - o.x, y - o.cy) < o.L + pad) return true; // tot discul maturat de bara
       } else if (o.type === 'mover') {
         if (Math.abs(x - (o.x + o.sz / 2)) < o.sz / 2 + pad) return true; // toata coloana pe care urca/coboara
+      } else if (o.type === 'piston') {
+        const L = pistonLen();
+        if (x > o.x - pad && x < o.x + PISTON_W + pad && (o.top ? y < TUNE.floorH + L + pad : y > H - TUNE.floorH - L - pad)) return true;
       }
     }
     return false;
@@ -1038,20 +1260,84 @@
   }
 
   // ---------- PORTAL EFFECTS ----------
+  // primele 4 = efectele vechi (singurele in nivelurile 1-60); LOW GRAVITY + BLACKOUT sunt noi in 1.6;
+  // HYPER SPEED vine doar din mystery box
   const EFFECTS = [
-    { id: 'grav2',  name: '2X GRAVITY',      color: '#ff8c00' },
-    { id: 'turbo',  name: 'TURBO!',          color: '#ff2d55' },
-    { id: 'rotate', name: 'UPSIDE DOWN',     color: '#b026ff' },
-    { id: 'mirror', name: 'MIRRORED SCREEN', color: '#00ff9d' },
+    { id: 'grav2',   name: '2X GRAVITY',      color: '#ff8c00', portal: true },
+    { id: 'turbo',   name: 'TURBO!',          color: '#ff2d55', portal: true },
+    { id: 'rotate',  name: 'UPSIDE DOWN',     color: '#b026ff', portal: true },
+    { id: 'mirror',  name: 'MIRRORED SCREEN', color: '#00ff9d', portal: true },
+    { id: 'lowgrav', name: 'LOW GRAVITY',     color: '#4dd2ff', portal: true },
+    { id: 'dark',    name: 'BLACKOUT',        color: '#ffe14d', portal: true },
+    { id: 'speed2',  name: 'HYPER SPEED',     color: '#ff3df0', portal: false },
   ];
 
   function triggerPortal() {
-    const e = EFFECTS[Math.floor(R() * EFFECTS.length)];
+    const pool = legacyLvl() ? EFFECTS.slice(0, 4) : EFFECTS.filter(e => e.portal);
+    const e = pool[Math.floor(R() * pool.length)];
     effect = e.id; effectT = TUNE.portalDur;
     shake = 10; flashT = 0.3;
     runPortals++;
     sfx('portal');
     burst(player.x + TUNE.playerSize/2, player.y + TUNE.playerSize/2, e.color, 24);
+  }
+
+  // durata power-up-urilor, cu upgrade-urile din magazin (+20% pe nivel)
+  function puDur(kind) {
+    const base = { magnet: TUNE.magnetDur, slowmo: TUNE.slowmoDur, gold: TUNE.goldDur, ghost: TUNE.ghostDur, double: TUNE.doubleDur }[kind] || 1;
+    return base * (1 + 0.2 * upgLv(kind));
+  }
+  function applyPower(kind) {
+    if (kind === 'magnet') magnetT = puDur('magnet');
+    else if (kind === 'shield') shield = true;
+    else if (kind === 'slowmo') slowmoT = puDur('slowmo');
+    else if (kind === 'gold') { goldRushT = puDur('gold'); goldSpawnT = 0; }
+    else if (kind === 'ghost') ghostT = puDur('ghost');
+    else if (kind === 'double') doubleT = puDur('double');
+  }
+  // GHOST: treci prin obstacole (fiecare obstacol "fantomat" se numara o data)
+  function obsHit(o) {
+    if (ghostT > 0) {
+      if (!o.phased) { o.phased = true; runPhased++; burst(player.x + TUNE.playerSize / 2, player.y + TUNE.playerSize / 2, '#d6b8ff', 6); }
+      return false;
+    }
+    return takeHit();
+  }
+
+  // ---------- MYSTERY BOX ----------
+  // cub cu "?": cand treci prin el primesti o abilitate la intamplare - de obicei buna (~68%),
+  // uneori rea - si de fiecare data +10 banuti, ca sa merite mereu luat
+  const MYSTERY = [
+    { id: 'gold',    good: true,  w: 3, name: 'GOLD RUSH!' },
+    { id: 'shield',  good: true,  w: 2, name: 'SHIELD!' },
+    { id: 'magnet',  good: true,  w: 2, name: 'MAGNET!' },
+    { id: 'ghost',   good: true,  w: 2, name: 'GHOST MODE!' },
+    { id: 'double',  good: true,  w: 2, name: '2X COINS!' },
+    { id: 'slowmo',  good: true,  w: 1, name: 'SLOW-MO!' },
+    { id: 'jackpot', good: true,  w: 1, name: 'JACKPOT +50' },
+    { id: 'speed2',  good: false, w: 3, name: 'HYPER SPEED!' },
+    { id: 'grav2',   good: false, w: 2, name: '2X GRAVITY!' },
+    { id: 'dark',    good: false, w: 1, name: 'BLACKOUT!' },
+  ];
+  const MYSTERY_BONUS = 10;
+  const MYSTERY_BAD_T = { speed2: 3.5, grav2: 5, dark: 5 };
+  function openMystery(p) {
+    runMystery++;
+    let roll = R() * MYSTERY.reduce((a, m) => a + m.w, 0), m = MYSTERY[0];
+    for (const it of MYSTERY) { if ((roll -= it.w) < 0) { m = it; break; } }
+    const bonus = MYSTERY_BONUS + (m.id === 'jackpot' ? 50 : 0);
+    coinCount += bonus; extraCoins += bonus; coinPoints += bonus * 5;
+    if (m.good) {
+      if (m.id !== 'jackpot') { applyPower(m.id); runPower++; }
+      sfx('legend');
+    } else {
+      effect = m.id; effectT = MYSTERY_BAD_T[m.id] || 4;
+      shake = 8; sfx('portal');
+    }
+    popMsg = m.name + '  +' + bonus + ' \u{1F7E1}'; popMsgT = 1.6; popCol = m.good ? '#00ff9d' : '#ff3d6e';
+    flashT = 0.2;
+    burst(p.x, p.y, m.good ? '#00ff9d' : '#ff3d6e', 22);
+    burst(p.x, p.y, '#ffd700', 10);
   }
 
   function effectName() { const e = EFFECTS.find(x => x.id === effect); return e ? e.name : ''; }
@@ -1107,8 +1393,9 @@
 
     runTime += rdt;
     const dt = slowmoT > 0 ? rdt * TUNE.slowmoFactor : rdt;
-    const speedMul = effect === 'turbo' ? 1.35 : 1;
-    const gravMul = effect === 'grav2' ? 2 : 1;
+    // HYPER SPEED (mystery box): pana la x2, dar fara sa treaca de 1500 px/s
+    const speedMul = effect === 'turbo' ? 1.35 : effect === 'speed2' ? Math.max(1, Math.min(2, 1500 / speed)) : 1;
+    const gravMul = effect === 'grav2' ? 2 : effect === 'lowgrav' ? 0.45 : 1;
 
     // spre final viteza creste tot mai greu (taper de la 780 spre maxim)
     const rampMul = speed <= 780 ? 1 : Math.max(0.22, (TUNE.maxSpeed - speed) / (TUNE.maxSpeed - 780));
@@ -1129,7 +1416,7 @@
     else if (player.y <= ceilY) { player.y = ceilY; player.vy = 0; if (!player.grounded && gravDir === -1) landFx(); player.grounded = true; }
     else player.grounded = false;
 
-    trail.push({ x: player.x + TUNE.playerSize/2, y: player.y + TUNE.playerSize/2, life: 0.35 });
+    trail.push({ x: player.x + TUNE.playerSize/2, y: player.y + TUNE.playerSize/2, life: 0.35, n: trailN++ });
     // darele noi curg spre stanga odata cu lumea; cea clasica ramane ca inainte
     const tDrift = (save.trail && save.trail !== 'basic') ? ws * dt * 0.55 : 0;
     for (const t of trail) { t.life -= rdt; t.x -= tDrift; }
@@ -1137,8 +1424,8 @@
 
     // boss: nivelurile multiplu de 10 (ultimele 40%) si endless la fiecare 1500 m
     if (!boss) {
-      // nivelurile 10/20/30 -> Sentinel / Hive Queen / Crusher, apoi la fel in lumea 2
-      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity, lvlN / 10 - 1);
+      // nivelurile 10/20/30 -> Sentinel / Hive Queen / Crusher, apoi la fel in lumea 2; lumea 3 -> SOLARIS
+      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity, lvlN > 60 ? 3 : (lvlN / 10 - 1) % 3);
       else if (mode === 'endless') {
         // timp de joc normal, nu metri: la viteza mare nu mai vin boss-ii unul dupa altul
         nextBossT -= rdt;
@@ -1184,6 +1471,16 @@
       }
     }
     if (slowmoT > 0) slowmoT -= rdt;
+    if (doubleT > 0) doubleT -= rdt;
+    if (ghostT > 0) {
+      ghostT -= rdt;
+      // la final, o clipa de invulnerabilitate: sa nu mori daca fantoma expira chiar in obstacol
+      if (ghostT <= 0) player.inv = Math.max(player.inv, 0.5);
+    }
+    if (popMsgT > 0) popMsgT -= rdt;
+    // intuneric (BLACKOUT / eclipsa lui SOLARIS), cu tranzitie lina
+    const darkTarget = Math.max(effect === 'dark' ? 1 : 0, boss ? boss.dark : 0);
+    darkLvl += (darkTarget - darkLvl) * Math.min(1, rdt * 5);
     if (goldRushT > 0) {
       // GOLD RUSH: valuri dese de banuti (bonus - nu intra in totalul pentru stele)
       goldRushT -= rdt;
@@ -1233,7 +1530,7 @@
           const qx = o.x + ca * d, qy = o.cy + sa * d;
           if (qx > pbox.x - 4 && qx < pbox.x + pbox.w + 4 && qy > pbox.y - 4 && qy < pbox.y + pbox.h + 4) { hitR = true; break; }
         }
-        if (hitR && takeHit()) return;
+        if (hitR && obsHit(o)) return;
         continue;
       }
       let boxes;
@@ -1254,6 +1551,19 @@
         if (o.gapY - TUNE.floorH > 8) boxes.push({ x: o.x + 3, y: TUNE.floorH, w: o.len - 6, h: o.gapY - TUNE.floorH, land: 'bot' });
         const slabBotY = o.gapY + o.gapH;
         if (H - TUNE.floorH - slabBotY > 8) boxes.push({ x: o.x + 3, y: slabBotY, w: o.len - 6, h: H - TUNE.floorH - slabBotY, land: 'top' });
+      } else if (o.type === 'piston') {
+        // cap lat (18 px) + tija mai ingusta; doar partea iesita din sina loveste
+        const len = pistonLen() * pistonExt(o), headH = Math.min(18, len), shaftW = PISTON_W * 0.5;
+        boxes = [];
+        if (len > 2) {
+          if (o.top) {
+            boxes.push({ x: o.x + 4, y: TUNE.floorH + len - headH, w: PISTON_W - 8, h: headH });
+            if (len > headH) boxes.push({ x: o.x + (PISTON_W - shaftW) / 2, y: TUNE.floorH, w: shaftW, h: len - headH });
+          } else {
+            boxes.push({ x: o.x + 4, y: H - TUNE.floorH - len, w: PISTON_W - 8, h: headH });
+            if (len > headH) boxes.push({ x: o.x + (PISTON_W - shaftW) / 2, y: H - TUNE.floorH - len + headH, w: shaftW, h: len - headH });
+          }
+        }
       } else { // laser
         const lHalf = o.gap / 2, lw = 12;
         boxes = [
@@ -1288,7 +1598,7 @@
         }
         hitObs = true; break;
       }
-      if (hitObs && takeHit()) return;
+      if (hitObs && obsHit(o)) return;
     }
     if (boss && updateBossHits(pbox)) return;
 
@@ -1298,8 +1608,11 @@
       if (dx*dx + dy*dy < 34*34) {
         c.taken = true;
         coinCount++;
+        // 2X COINS: fiecare banut conteaza dublu (bonusul nu intra la stelele nivelului)
+        const dbl = doubleT > 0 ? 2 : 1;
+        if (dbl === 2) { coinCount++; extraCoins++; }
         if (c.rare) runRare++;
-        const val = (c.rare ? 25 : 5) * combo;
+        const val = (c.rare ? 25 : 5) * combo * dbl;
         coinPoints += val;
         combo = Math.min(TUNE.comboMax, combo + 1);
         comboT = TUNE.comboWindow;
@@ -1312,11 +1625,9 @@
       const dx = p.x - ccx, dy = p.y - ccy;
       if (dx*dx + dy*dy < 40*40) {
         p.taken = true;
+        if (p.kind === 'mystery') { openMystery(p); continue; }
         runPower++;
-        if (p.kind === 'magnet') magnetT = TUNE.magnetDur;
-        else if (p.kind === 'shield') shield = true;
-        else if (p.kind === 'slowmo') slowmoT = TUNE.slowmoDur;
-        else if (p.kind === 'gold') { goldRushT = TUNE.goldDur; goldSpawnT = 0; }
+        applyPower(p.kind);
         sfx('power');
         burst(p.x, p.y, puColor(p.kind), 12);
       }
@@ -1364,6 +1675,8 @@
     { id: 'sentinel', name: 'SENTINEL',   col: '#ff2d95', atks: ['beam', 'orbs', 'zigzag', 'beamorb'] },
     { id: 'hive',     name: 'HIVE QUEEN', col: '#ffb300', atks: ['swarm', 'stingers', 'barrage', 'swarmsting'] },
     { id: 'crusher',  name: 'CRUSHER',    col: '#39ff88', atks: ['walls', 'beam2', 'wallbeam', 'slam'] },
+    //  SOLARIS (1.6, lumea 3 + endless) - mingi de foc care ricoseaza, meteoriti, coloane de foc, eclipsa
+    { id: 'solaris',  name: 'SOLARIS',    col: '#ffb020', atks: ['bounce', 'meteors', 'flares', 'eclipse'] },
   ];
   // in faza ENRAGED boss-ul mai "imprumuta" atacuri simple de la ceilalti
   const BOSS_BORROW = ['beam', 'orbs', 'zigzag', 'swarm', 'stingers', 'barrage', 'walls'];
@@ -1372,7 +1685,7 @@
   const BOSS_WALL_W = 26;
   function startBoss(dur, idx) {
     const def = BOSSES[((idx % BOSSES.length) + BOSSES.length) % BOSSES.length];
-    boss = { def, t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [], bag: [], last: null, rage: false };
+    boss = { def, t: 0, dur, enter: 0, y: H / 2, next: 2.2, atk: null, shots: [], bag: [], last: null, rage: false, dark: 0 };
     bossMsg = 'WARNING: ' + def.name; bossMsgT = 2.2;
     sfx('portal'); shake = 6;
   }
@@ -1381,6 +1694,7 @@
     burst(BOSS_X(), boss.y, boss.def.col, 40); burst(BOSS_X(), boss.y, '#ffd700', 30);
     sfx('boom'); shake = 12;
     save.stats.bosses = (save.stats.bosses || 0) + 1;
+    if (boss.def.id === 'solaris') save.stats.solaris = true;
     if (mode !== 'level') { coinCount += 25; coinPoints += 500; bossMsg = boss.def.name + ' DOWN!  +25 \u{1F7E1}'; bossMsgT = 2.4; }
     boss = null;
     checkAch();
@@ -1420,6 +1734,19 @@
     const sting = (railTop, dx) => ({ k: 'sting', x: sx + dx, y: bossRailY(railTop), vx: vSting });
     const drone = half => ({ k: 'drone', x: sx, y: H / 2, top: half, vx: vDrone, ph: R() * Math.PI * 2, age: 0 });
     const wall = (half, dx) => ({ k: 'wall', x: sx + dx, top: half, vx: vWall });
+    // minge care ricoseaza: faza q pe un "cerc" de lungime 2D (0..D coboara, D..2D urca);
+    // viteza verticala aleasa ca la sosirea in dreptul tau sa fie fix pe sina tinta
+    const ember = railTop => {
+      const yT = TUNE.floorH + 13, D = H - 2 * TUNE.floorH - 26, vx = 430 + speed * 0.2;
+      const y0 = Math.max(yT, Math.min(yT + D, b.y));
+      const q0 = R() < 0.5 ? y0 - yT : 2 * D - (y0 - yT);
+      const T = (sx - px) / vx, qt = railTop ? 0 : D, want = 360 + speed * 0.15;
+      let m = Math.round((q0 + want * T - qt) / (2 * D));
+      if (qt + 2 * D * m - q0 < want * T * 0.5) m++;
+      return { k: 'ember', x: sx, y: y0, q: q0, D, yT, vq: (qt + 2 * D * m - q0) / T, vx };
+    };
+    const meteor = railTop => ({ k: 'meteor', x: sx, x0: sx, y0: b.y, y: b.y, ry: bossRailY(railTop),
+      xl: Math.max(px + 260, W * 0.58), vx: 500 + speed * 0.25, landed: false, rot: 0 });
     if (kind === 'beam') {
       // in faza ENRAGED raza te urmareste 0,55 s, apoi se blocheaza
       a.beams = [{ top, t0: 0, track: rg && R() < 0.6 }];
@@ -1482,6 +1809,25 @@
       const passEnd = 0.3 + (sx + BOSS_WALL_W - player.x) / vWall;
       at(0.3, () => [wall(top, 0)]);
       a.beams = [{ top: !top, t0: Math.max(0, passEnd + (rg ? 0.38 : 0.45) - 1.0) }];
+    } else if (kind === 'bounce') {
+      // SOLARIS: mingi de foc care ricoseaza intre sine si ajung exact pe sina ta cand trec pe la tine
+      const n = rg ? 3 : 2 + (R() < 0.4 ? 1 : 0), sp = rg ? 0.9 : 1.05;
+      for (let i = 0; i < n; i++) at(0.45 + i * sp, () => [ember(onTop())]);
+    } else if (kind === 'meteors') {
+      // meteoriti aruncati in arc pe sina ta, care apoi se rostogolesc spre tine
+      const n = 3 + (rg ? 1 : 0) + (R() < 0.4 ? 1 : 0), sp = rg ? 0.45 : 0.55;
+      for (let i = 0; i < n; i++) at(0.45 + i * sp, () => [meteor(onTop())]);
+    } else if (kind === 'flares') {
+      // coloane de foc care cresc din sina, pe cate o jumatate; prima pe a ta
+      const n = 3 + (rg ? 1 : 0) + (R() < 0.4 ? 1 : 0), sp = rg ? 0.8 : 0.95;
+      for (let i = 0; i < n; i++) at(0.6 + i * sp, () => {
+        const h = i === 0 ? onTop() : (R() < 0.75 ? !a.lh : a.lh);
+        a.lh = h; return [{ k: 'flare', x: sx, x0: sx, top: h, vx: vWall }];
+      });
+    } else if (kind === 'eclipse') {
+      // ECLIPSA: ecranul se intuneca; mingi de foc pe sine alternante (se vad, stralucesc)
+      const n = rg ? 6 : 4 + (R() < 0.5 ? 1 : 0), g = rg ? 0.52 : 0.6;
+      for (let i = 0; i < n; i++) at(0.7 + i * g, () => { if (i === 0) a.r0 = onTop(); return [orb(i % 2 ? !a.r0 : a.r0)]; });
     }
     a.sched.sort((p, q) => p.t - q.t);
     return a;
@@ -1506,7 +1852,8 @@
       while (a.sched.length && a.t >= a.sched[0].t) {
         const shots = a.sched.shift().fn();
         for (const s of shots) { s.atk = a; b.shots.push(s); }
-        sfx(shots[0].k === 'wall' ? 'thud' : shots[0].k === 'drone' ? 'coin' : 'shield');
+        const k0 = shots[0].k;
+        sfx(k0 === 'wall' || k0 === 'flare' ? 'thud' : k0 === 'drone' || k0 === 'ember' ? 'coin' : 'shield');
       }
       let beamsEnd = 0;
       if (a.beams) for (const bm of a.beams) {
@@ -1525,8 +1872,28 @@
     for (const s of b.shots) {
       s.x -= s.vx * dt;
       if (s.k === 'drone') { s.age += dt; s.y = droneY(s, s.age); }
+      else if (s.k === 'ember') {
+        s.q = (s.q + s.vq * dt) % (2 * s.D);
+        s.y = s.yT + (s.q <= s.D ? s.q : 2 * s.D - s.q);
+      } else if (s.k === 'meteor') {
+        s.rot += dt * 9;
+        if (!s.landed) {
+          const p = Math.min(1, (s.x0 - s.x) / (s.x0 - s.xl));
+          const bulge = s.ry > H / 2 ? -70 : 70; // arc in sus cand cade pe podea, in jos cand cade pe tavan
+          s.y = s.y0 + (s.ry - s.y0) * p + bulge * Math.sin(Math.PI * p);
+          if (p >= 1) { s.landed = true; s.y = s.ry; burst(s.x, s.y, '#ff7a1a', 10); shake = Math.max(shake, 4); sfx('thud'); }
+        }
+      }
     }
     b.shots = b.shots.filter(s => s.x > -40);
+    // eclipsa: intunericul vine si pleaca lin
+    b.dark = Math.max(0, Math.min(1, b.dark + (b.atk && b.atk.kind === 'eclipse' ? 2.5 : -2) * dt));
+  }
+  // coloana de foc creste din sina pe primii 35% din latimea ecranului, pana la jumatatea ecranului
+  function flareSpan(s) {
+    const [y0, y1] = bossHalf(s.top), full = y1 - y0;
+    const h = full * Math.max(0.2, Math.min(1, 0.2 + 0.8 * (s.x0 - s.x) / (W * 0.35)));
+    return s.top ? [y0, y0 + h] : [y1 - h, y1];
   }
   function updateBossHits(pbox) {
     const a = boss.atk;
@@ -1542,12 +1909,15 @@
       if (s.k === 'wall') {
         const [y0, y1] = bossHalf(s.top);
         hitS = hit(pbox, { x: s.x, y: y0, w: BOSS_WALL_W, h: y1 - y0 });
+      } else if (s.k === 'flare') {
+        const [y0, y1] = flareSpan(s);
+        hitS = hit(pbox, { x: s.x + 3, y: y0, w: BOSS_WALL_W - 6, h: y1 - y0 });
       } else {
-        const r = s.k === 'drone' ? 12 : s.k === 'sting' ? 8 : 11;
+        const r = s.k === 'drone' ? 12 : s.k === 'sting' ? 8 : s.k === 'meteor' ? 12 : 11;
         const nx = Math.max(pbox.x, Math.min(s.x, pbox.x + pbox.w)), ny = Math.max(pbox.y, Math.min(s.y, pbox.y + pbox.h));
         hitS = (s.x - nx) ** 2 + (s.y - ny) ** 2 < r * r;
       }
-      if (hitS) { if (s.k !== 'wall') s.x = -100; if (takeHit()) return true; }
+      if (hitS) { if (s.k !== 'wall' && s.k !== 'flare') s.x = -100; if (takeHit()) return true; }
     }
     return false;
   }
@@ -1585,9 +1955,14 @@
     const dRare = runRare - bankedRare, dPow = runPower - bankedPower, dPor = runPortals - bankedPortals;
     bankedM = fullM; bankedCoins = coinCount; bankedFlips = flips;
     bankedRare = runRare; bankedPower = runPower; bankedPortals = runPortals;
+    const dMys = runMystery - bankedMystery, dPh = runPhased - bankedPhased;
+    bankedMystery = runMystery; bankedPhased = runPhased;
     if (s > best) best = s;
     save.best = Math.max(save.best, s);
-    save.wallet += dC;
+    // upgrade COIN BONUS: +10% / nivel din banutii rundei
+    const cb = Math.floor(dC * 0.1 * upgLv('bonus'));
+    runBonusCoins += cb;
+    save.wallet += dC + cb;
 
     save.m.dist.p += dM;
     save.m.coins.p += dC;
@@ -1601,6 +1976,8 @@
     st.rareCoins += dRare;
     st.powerups += dPow;
     st.portals += dPor;
+    st.mystery = (st.mystery || 0) + dMys;
+    st.phased = (st.phased || 0) + dPh;
     st.bestScore = Math.max(st.bestScore, s);
     st.bestRunDist = Math.max(st.bestRunDist, fullM);
     st.bestRunCoins = Math.max(st.bestRunCoins, coinCount);
@@ -1657,18 +2034,24 @@
     state = S.LVLDONE;
     sfx('legend');
     bankRun();
-    const ratio = lvlCoinsSpawned > 0 ? coinCount / lvlCoinsSpawned : 1;
+    // banutii bonus (2X COINS, mystery box) nu conteaza la stele
+    const ratio = lvlCoinsSpawned > 0 ? (coinCount - extraCoins) / lvlCoinsSpawned : 1;
     lvlStars = 1 + (ratio >= 0.5 ? 1 : 0) + (ratio >= 0.9 ? 1 : 0);
     const prev = save.lvl.stars[lvlN] || 0;
     lvlReward = [];
     const wasBoss = !!boss;
-    if (boss) { save.stats.bosses = (save.stats.bosses || 0) + 1; boss = null; }
+    if (boss) {
+      save.stats.bosses = (save.stats.bosses || 0) + 1;
+      if (boss.def.id === 'solaris') save.stats.solaris = true;
+      boss = null;
+    }
     if (prev === 0) {
       const r = 100 + lvlN * 15;
       save.wallet += r;
       lvlReward.push('Level clear  +' + r + ' \u{1F7E1}');
       if (wasBoss) { save.wallet += 200; lvlReward.push('Boss defeated  +200 \u{1F7E1}'); }
       if (lvlN === 30) lvlReward.push('WORLD 2 UNLOCKED!');
+      if (lvlN === 60) lvlReward.push('WORLD 3 UNLOCKED!');
     }
     if (lvlStars > prev) {
       const r = 40 * (lvlStars - prev);
@@ -1682,7 +2065,8 @@
   }
 
   function puColor(kind) {
-    return kind === 'magnet' ? '#ffd700' : kind === 'shield' ? '#00ff9d' : kind === 'gold' ? '#ffb300' : '#7db3ff';
+    return kind === 'magnet' ? '#ffd700' : kind === 'shield' ? '#00ff9d' : kind === 'gold' ? '#ffb300'
+      : kind === 'ghost' ? '#c9a6ff' : kind === 'double' ? '#ff7ad9' : kind === 'mystery' ? '#ffffff' : '#7db3ff';
   }
 
   // ---------- HELPERE DESEN ----------
@@ -1775,6 +2159,31 @@
       ctx.moveTo(x + s * 0.3, y - s * 0.46); ctx.lineTo(x + s * 0.44, y - s * 0.32);
       ctx.moveTo(x + s * 0.44, y - s * 0.46); ctx.lineTo(x + s * 0.3, y - s * 0.32);
       ctx.stroke();
+    } else if (kind === 'ghost') {
+      // fantoma mica cu margine zimtata
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.4, y + s * 0.45);
+      ctx.lineTo(x - s * 0.4, y - s * 0.05);
+      ctx.arc(x, y - s * 0.05, s * 0.4, Math.PI, 0);
+      ctx.lineTo(x + s * 0.4, y + s * 0.45);
+      ctx.lineTo(x + s * 0.2, y + s * 0.3); ctx.lineTo(x, y + s * 0.45); ctx.lineTo(x - s * 0.2, y + s * 0.3);
+      ctx.closePath();
+      ctx.fillStyle = col; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = col; ctx.lineWidth = s * 0.11; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - s * 0.2, y - s * 0.12, s * 0.12, s * 0.16); ctx.fillRect(x + s * 0.08, y - s * 0.12, s * 0.12, s * 0.16);
+    } else if (kind === 'double' || kind === 'bonus') {
+      ctx.strokeStyle = col; ctx.lineWidth = s * 0.11;
+      ctx.beginPath(); ctx.arc(x, y, s * 0.46, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold ' + Math.round(s * (kind === 'double' ? 0.5 : 0.62)) + 'px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillText(kind === 'double' ? '2X' : '+', x, y + s * (kind === 'double' ? 0.17 : 0.2));
+    } else if (kind === 'mystery') {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold ' + Math.round(s * 0.9) + 'px Courier New';
+      ctx.textAlign = 'center';
+      ctx.fillText('?', x, y + s * 0.3);
     } else {
       ctx.strokeStyle = col; ctx.lineWidth = s * 0.13;
       ctx.beginPath();
@@ -1789,9 +2198,44 @@
     ctx.restore();
   }
 
+  // MYSTERY BOX: cub neon cu rama in culori care se schimba si "?" in mijloc
+  function drawMysteryBox(x, y, sz) {
+    const hue = Math.floor((tNow * 160) % 360), col = 'hsl(' + hue + ',100%,62%)', col2 = 'hsl(' + ((hue + 120) % 360) + ',100%,62%)';
+    const h = sz / 2, d = sz * 0.22, tilt = Math.sin(tNow * 2.2) * 0.12;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(tilt);
+    ctx.globalAlpha = 0.22; ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(0, 0, sz * 0.95, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    // fete laterale (adancime)
+    ctx.fillStyle = 'rgba(40,20,70,0.95)';
+    ctx.beginPath(); ctx.moveTo(-h, -h); ctx.lineTo(-h + d, -h - d); ctx.lineTo(h + d, -h - d); ctx.lineTo(h + d, h - d); ctx.lineTo(h, h); ctx.lineTo(h, -h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = col2; ctx.lineWidth = 2; ctx.stroke();
+    // fata
+    ctx.fillStyle = 'rgba(14,10,40,0.95)';
+    roundRect(-h, -h, sz, sz, 5); ctx.fill();
+    ctx.shadowBlur = 16; ctx.shadowColor = col;
+    ctx.strokeStyle = col; ctx.lineWidth = 3;
+    roundRect(-h, -h, sz, sz, 5); ctx.stroke();
+    ctx.shadowBlur = 10; ctx.shadowColor = '#ffffff';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold ' + Math.round(sz * 0.72) + 'px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText('?', 0, sz * 0.25);
+    ctx.shadowBlur = 0;
+    // sclipire
+    const sp = (tNow * 1.3 + x * 0.01) % 1;
+    if (sp < 0.3) {
+      ctx.globalAlpha = 1 - sp / 0.3; ctx.fillStyle = '#ffffff';
+      ctx.fillRect(h - 5, -h - 2 - sp * 12, 3, 9); ctx.fillRect(h - 8, -h + 1 - sp * 12, 9, 3);
+    }
+    ctx.restore();
+  }
+
   function drawPowerup(p) {
     const bob = Math.sin(tNow * 3 + p.x * 0.02) * 6;
     const y = p.y + bob;
+    if (p.kind === 'mystery') { drawMysteryBox(p.x, y, 34); return; }
     const col = puColor(p.kind);
     ctx.globalAlpha = 0.22;
     ctx.fillStyle = col;
@@ -2056,6 +2500,58 @@
     ctx.restore();
   }
 
+  // PISTON (lumea 3): carcasa in banda sinei, tija metalica, cap cu dungi de avertizare;
+  // zona in care loveste e marcata slab si se aprinde inainte de lovitura
+  function drawPiston(o) {
+    const L = pistonLen(), len = L * pistonExt(o), warn = pistonWarn(o);
+    const top = o.top, rail = top ? TUNE.floorH : H - TUNE.floorH, dir = top ? 1 : -1;
+    const x = o.x, cx = o.x + PISTON_W / 2, headH = 18, shaftW = PISTON_W * 0.5;
+    const blink = warn > 0 && Math.sin(tNow * 30) > 0;
+    ctx.save();
+    // zona de lovire
+    ctx.globalAlpha = 0.07 + warn * 0.18;
+    ctx.fillStyle = '#ff5a1f';
+    ctx.fillRect(x + 4, top ? rail : rail - L, PISTON_W - 8, L);
+    ctx.globalAlpha = 0.3 + warn * 0.6;
+    ctx.strokeStyle = blink ? '#ffffff' : '#ffb020'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(x + 2, rail + dir * L); ctx.lineTo(x + PISTON_W - 2, rail + dir * L); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // carcasa (in banda)
+    ctx.fillStyle = '#2b2330';
+    roundRect(x - 5, top ? 4 : rail + 4, PISTON_W + 10, TUNE.floorH - 8, 5); ctx.fill();
+    ctx.strokeStyle = '#ff8a1a'; ctx.lineWidth = 1.5;
+    roundRect(x - 5, top ? 4 : rail + 4, PISTON_W + 10, TUNE.floorH - 8, 5); ctx.stroke();
+    // tija
+    if (len > headH) {
+      const sy = top ? rail : rail - len + headH, sh = len - headH;
+      const sg = ctx.createLinearGradient(cx - shaftW / 2, 0, cx + shaftW / 2, 0);
+      sg.addColorStop(0, '#5d6680'); sg.addColorStop(0.45, '#dfe6f2'); sg.addColorStop(1, '#4a5168');
+      ctx.fillStyle = sg; ctx.fillRect(cx - shaftW / 2, sy, shaftW, sh);
+      ctx.strokeStyle = 'rgba(255,138,26,0.5)'; ctx.lineWidth = 1;
+      ctx.strokeRect(cx - shaftW / 2 + 0.5, sy, shaftW - 1, sh);
+    }
+    // capul presei: la ext 0 sta retras in banda
+    const hy = top ? rail + len - headH : rail - len;
+    const hg = ctx.createLinearGradient(0, hy, 0, hy + headH);
+    hg.addColorStop(0, '#6b5a4a'); hg.addColorStop(0.5, '#3a2f2a'); hg.addColorStop(1, '#6b5a4a');
+    ctx.fillStyle = hg; roundRect(x, hy, PISTON_W, headH, 4); ctx.fill();
+    // dungi galben/negru
+    ctx.save(); roundRect(x, hy, PISTON_W, headH, 4); ctx.clip();
+    ctx.fillStyle = 'rgba(255,200,40,0.85)';
+    for (let k = -headH; k < PISTON_W + headH; k += 14) {
+      ctx.beginPath(); ctx.moveTo(x + k, hy + headH); ctx.lineTo(x + k + 7, hy + headH); ctx.lineTo(x + k + 7 + headH, hy); ctx.lineTo(x + k + headH, hy); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // fata de lovire: muchie incinsa
+    const fy = top ? hy + headH : hy;
+    ctx.shadowBlur = 14 + warn * 10; ctx.shadowColor = '#ff5a1f';
+    ctx.strokeStyle = blink ? '#ffffff' : '#ff7a1a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x + 2, fy); ctx.lineTo(x + PISTON_W - 2, fy); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
   // boss-ul + atacurile lui
   function drawBoss() {
     const b = boss, col = b.def.col, bx = BOSS_X() + (1 - b.enter) * 170, by = b.y;
@@ -2094,13 +2590,64 @@
     const charge = a ? Math.min(1, a.t / 0.8) : 0;
     if (b.def.id === 'hive') drawHive(charge);
     else if (b.def.id === 'crusher') drawCrusher(charge);
+    else if (b.def.id === 'solaris') drawSolaris(charge, by);
     else drawSentinel(charge, bx, by);
     ctx.restore();
   }
 
   function drawBossShot(s, col) {
     ctx.save();
-    if (s.k === 'wall') {
+    if (s.k === 'ember') {
+      // minge de foc cu coada opusa directiei de miscare
+      const goingDown = s.q <= s.D, vy = goingDown ? 1 : -1;
+      for (let i = 4; i >= 1; i--) {
+        ctx.globalAlpha = 0.16 * (5 - i);
+        ctx.fillStyle = i > 2 ? '#ff3d1a' : '#ff9a1a';
+        ctx.beginPath(); ctx.arc(s.x + i * 9, s.y - vy * i * 7, 11 - i * 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      const g = ctx.createRadialGradient(s.x - 3, s.y - 3, 1, s.x, s.y, 13);
+      g.addColorStop(0, '#fffbe0'); g.addColorStop(0.5, '#ffd23b'); g.addColorStop(1, '#ff5a1f');
+      ctx.shadowBlur = 18; ctx.shadowColor = '#ff7a1a';
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, 12, 0, Math.PI * 2); ctx.fill();
+    } else if (s.k === 'meteor') {
+      if (!s.landed) {
+        ctx.globalAlpha = 0.45; ctx.fillStyle = '#ff7a1a';
+        ctx.beginPath(); ctx.arc(s.x + 14, s.y, 8, 0, Math.PI * 2); ctx.arc(s.x + 26, s.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if (Math.sin(tNow * 40 + s.x) > 0.3) {
+        ctx.fillStyle = '#ffd23b'; ctx.fillRect(s.x + 10, s.y + (s.ry > H / 2 ? 8 : -10), 3, 3);
+      }
+      ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+      // roca incinsa: miez portocaliu, crusta inchisa, crapaturi luminoase
+      ctx.shadowBlur = 20; ctx.shadowColor = '#ff5a1f';
+      const mg = ctx.createRadialGradient(-2, -2, 1, 0, 0, 14);
+      mg.addColorStop(0, '#ffe08a'); mg.addColorStop(0.45, '#ff7a1a'); mg.addColorStop(1, '#6a1c0c');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = 13 + (i % 3 === 0 ? 2 : i % 2 ? -1.5 : 0.5); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(0, 1); ctx.lineTo(6, -3); ctx.moveTo(0, 1); ctx.lineTo(-1, 8); ctx.stroke();
+    } else if (s.k === 'flare') {
+      // coloana de foc din sina, cu varf care palpaie
+      const [y0, y1] = flareSpan(s), hgt = y1 - y0, wv = Math.sin(tNow * 22 + s.x * 0.1) * 3;
+      const base = s.top ? y0 : y1, tip = s.top ? y1 : y0;
+      const g = ctx.createLinearGradient(0, base, 0, tip);
+      g.addColorStop(0, 'rgba(255,240,170,0.95)'); g.addColorStop(0.5, 'rgba(255,140,26,0.85)'); g.addColorStop(1, 'rgba(255,45,45,0.55)');
+      ctx.shadowBlur = 18; ctx.shadowColor = '#ff7a1a';
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(s.x, base);
+      ctx.quadraticCurveTo(s.x - 4 + wv, (base + tip) / 2, s.x + 3, tip);
+      ctx.quadraticCurveTo(s.x + BOSS_WALL_W / 2, tip + (s.top ? 8 : -8) * (0.7 + 0.3 * Math.sin(tNow * 17)), s.x + BOSS_WALL_W - 3, tip);
+      ctx.quadraticCurveTo(s.x + BOSS_WALL_W + 4 - wv, (base + tip) / 2, s.x + BOSS_WALL_W, base);
+      ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,230,0.7)';
+      ctx.fillRect(s.x + BOSS_WALL_W / 2 - 2, Math.min(base, tip) + (s.top ? 0 : hgt * 0.4), 4, hgt * 0.6);
+    } else if (s.k === 'wall') {
       const [y0, y1] = bossHalf(s.top);
       ctx.shadowBlur = 16; ctx.shadowColor = col;
       ctx.fillStyle = 'rgba(57,255,136,0.22)';
@@ -2251,6 +2798,42 @@
     for (const [rx, ry] of [[-30, -12], [30, -12], [-30, 30], [30, 30]]) { ctx.beginPath(); ctx.arc(rx, ry - (ry > 0 ? 0 : jaw / 2 - 4), 2.2, 0, Math.PI * 2); ctx.fill(); }
   }
 
+  // SOLARIS: soare cu coroana de raze care se rotesc, inel segmentat si masca cu ochi-fanta
+  function drawSolaris(charge, by) {
+    ctx.save();
+    ctx.rotate(tNow * 0.9);
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * Math.PI * 2, len = 48 + (i % 2 ? 4 : 14) + charge * 12 + Math.sin(tNow * 6 + i) * 3;
+      ctx.fillStyle = i % 2 ? 'rgba(255,90,31,0.85)' : 'rgba(255,176,32,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - 0.14) * 32, Math.sin(a - 0.14) * 32);
+      ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+      ctx.lineTo(Math.cos(a + 0.14) * 32, Math.sin(a + 0.14) * 32);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(-tNow * 1.6);
+    ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3;
+    for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(0, 0, 41, i * Math.PI / 3, i * Math.PI / 3 + 0.7); ctx.stroke(); }
+    ctx.restore();
+    const g = ctx.createRadialGradient(-7, -7, 2, 0, 0, 34);
+    g.addColorStop(0, '#fffbe0'); g.addColorStop(0.45, charge > 0.5 ? '#fff3a0' : '#ffd23b'); g.addColorStop(0.85, '#ff7a1a'); g.addColorStop(1, '#c2360a');
+    ctx.shadowBlur = 30 + charge * 20; ctx.shadowColor = '#ff9a1a';
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    // masca: ochi-fanta care se uita dupa jucator (pe partea stanga a soarelui)
+    const ey = Math.max(-5, Math.min(5, (player.y + TUNE.playerSize / 2 - by) * 0.03));
+    ctx.fillStyle = '#3a0a00';
+    ctx.beginPath(); ctx.moveTo(-24, -10 + ey); ctx.lineTo(-8, -5 + ey); ctx.lineTo(-24, -2 + ey); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(4, -10 + ey); ctx.lineTo(-4, -5 + ey); ctx.lineTo(4, -2 + ey); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = charge > 0 ? '#ffffff' : '#ff5a1f';
+    ctx.fillRect(-18, -7 + ey, 4, 3); ctx.fillRect(-1, -7 + ey, 3, 3);
+    // gura
+    ctx.strokeStyle = '#3a0a00'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-9, 8, 9 + charge * 3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+
   // dara din spatele personajului, in stilul ales (pts: {x,y,life} cu life 0..0.35)
   function drawTrailFx(pts, style, col, k) {
     ctx.save();
@@ -2295,6 +2878,35 @@
           ctx.beginPath();
           for (let q = 0; q < 10; q++) { const rr = q % 2 ? r * 0.45 : r, aa = q / 10 * Math.PI * 2; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
           ctx.closePath(); ctx.fill(); ctx.restore();
+        } else if (style === 'hearts') {
+          if (i % 3) continue;
+          const r = (2.5 + L * 9) * k, hx = t.x, hy = t.y - (0.35 - L) * 34 * k;
+          ctx.fillStyle = i % 6 ? col : '#ff5fa2';
+          ctx.beginPath(); ctx.moveTo(hx, hy + r);
+          ctx.bezierCurveTo(hx - r * 1.7, hy - r * 0.2, hx - r * 0.6, hy - r * 1.5, hx, hy - r * 0.45);
+          ctx.bezierCurveTo(hx + r * 0.6, hy - r * 1.5, hx + r * 1.7, hy - r * 0.2, hx, hy + r);
+          ctx.fill();
+        } else if (style === 'matrix') {
+          // cifre 0/1 verzi care "cad", stabile pe punct (nu palpaie haotic)
+          const seed = t.n !== undefined ? t.n : i;
+          if (seed % 2) continue;
+          const ch = (seed * 7 % 5) < 2 ? '1' : '0';
+          ctx.font = 'bold ' + Math.round((8 + L * 14) * k) + 'px Courier New';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = L > 0.28 ? '#d8ffe4' : '#39ff88';
+          ctx.fillText(ch, t.x, t.y + (0.35 - L) * 40 * k + 4 * k);
+        } else if (style === 'galaxy') {
+          const r = (4 + L * 26) * k;
+          const gg = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, r);
+          gg.addColorStop(0, i % 2 ? 'rgba(170,110,255,0.55)' : 'rgba(80,140,255,0.5)'); gg.addColorStop(1, 'rgba(40,0,90,0)');
+          ctx.fillStyle = gg;
+          ctx.beginPath(); ctx.arc(t.x, t.y, r, 0, Math.PI * 2); ctx.fill();
+          if (i % 4 === 0) {
+            const tw = 0.5 + 0.5 * Math.sin(tNow * 12 + i);
+            ctx.fillStyle = 'rgba(255,255,255,' + tw.toFixed(2) + ')';
+            const sx2 = t.x + Math.sin(i * 2.1) * r * 0.6, sy2 = t.y + Math.cos(i * 1.7) * r * 0.6;
+            ctx.fillRect(sx2 - 1.2 * k, sy2 - 1.2 * k, 2.4 * k, 2.4 * k);
+          }
         } else if (style === 'flame') {
           const r = (5 + L * 36) * k, up = (0.35 - L) * 40 * k;
           const fg = ctx.createRadialGradient(t.x, t.y - up, 0, t.x, t.y - up, r);
@@ -2322,7 +2934,9 @@
   }
 
   // tema vizuala: lumea 2 (nivelurile 31-60) are alte culori
-  function world2() { return mode === 'level' && lvlN > 30; }
+  function world2() { return mode === 'level' && lvlN > 30 && lvlN <= 60; }
+  function world3() { return mode === 'level' && lvlN > 60; }
+  const WORLD_COL = ['#ff8c00', '#39ff88', '#ffd23b'];
 
   function neonText(txt, x, y, size, color) {
     ctx.font = 'bold ' + size + 'px Courier New';
@@ -2426,6 +3040,7 @@
     if (state === S.CRATE)   { renderCrate(); return; }
     if (state === S.LVL)     { renderLvlSelect(); return; }
     if (state === S.LVLDONE) { renderLvlDone(); return; }
+    if (state === S.SHOP)    { renderShop(); return; }
 
     ctx.save();
 
@@ -2451,12 +3066,26 @@
       ctx.globalAlpha = 1;
     }
 
-    const edgeColor = effect ? effectColor() : world2() ? (gravDir === 1 ? '#39ff88' : '#c04dff') : (gravDir === 1 ? '#00e5ff' : '#ff2d95');
+    const edgeColor = effect ? effectColor() : world2() ? (gravDir === 1 ? '#39ff88' : '#c04dff')
+      : world3() ? (gravDir === 1 ? '#ffb020' : '#ff5e3a') : (gravDir === 1 ? '#00e5ff' : '#ff2d95');
     if (world2()) {
       // lumea 2 "TOXIC CORE": fundal verde-violet
       const g2 = ctx.createLinearGradient(0, 0, 0, H);
       g2.addColorStop(0, 'rgba(20,60,30,0.55)'); g2.addColorStop(0.5, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(50,10,70,0.55)');
       ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+    } else if (world3()) {
+      // lumea 3 "SOLAR FORGE": fundal chihlimbar-rosu + scantei care urca
+      const g3 = ctx.createLinearGradient(0, 0, 0, H);
+      g3.addColorStop(0, 'rgba(90,40,0,0.55)'); g3.addColorStop(0.5, 'rgba(0,0,0,0)'); g3.addColorStop(1, 'rgba(100,15,10,0.6)');
+      ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 18; i++) {
+        const ex = ((i * 173 - dist * 0.25 * (0.5 + (i % 3) * 0.25)) % (W + 40) + W + 40) % (W + 40) - 20;
+        const ey = H - ((tNow * (30 + (i % 4) * 14) + i * 61) % H);
+        ctx.globalAlpha = 0.25 + 0.25 * Math.sin(tNow * 5 + i);
+        ctx.fillStyle = i % 3 ? '#ff9a1a' : '#ffd23b';
+        ctx.fillRect(ex, ey, 2.5, 2.5);
+      }
+      ctx.globalAlpha = 1;
     }
 
     // grila subtila pe tot ecranul, defileaza cu distanta
@@ -2502,6 +3131,7 @@
       else if (o.type === 'rotor') drawRotor(o);
       else if (o.type === 'mover') drawMover(o);
       else if (o.type === 'warp') drawWarp(o);
+      else if (o.type === 'piston') drawPiston(o);
     }
     if (boss) drawBoss();
 
@@ -2578,15 +3208,18 @@
       if (!blink) {
         const squash = player.grounded ? 1 : 0.88;
         const pcx = player.x + TUNE.playerSize/2, pcy = player.y + TUNE.playerSize/2;
+        // GHOST: personaj semi-transparent, cu aura violet (clipeste in ultima secunda)
+        const ghost = ghostT > 0 && !(ghostT < 1 && Math.sin(tNow * 30) > 0);
         ctx.save();
         ctx.translate(pcx, pcy);
         ctx.scale(1 / squash, squash);
-        ctx.globalAlpha = 0.25;
-        drawCharCentered(charById(save.skin), TUNE.playerSize * 1.34, gravDir); // aura in forma personajului
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 16; ctx.shadowColor = trailColor(); // glow neon pe personaj
+        ctx.globalAlpha = ghost ? 0.45 : 0.25;
+        if (ghost) { ctx.shadowBlur = 22; ctx.shadowColor = '#c9a6ff'; }
+        drawCharCentered(charById(save.skin), TUNE.playerSize * (ghost ? 1.5 : 1.34), gravDir); // aura in forma personajului
+        ctx.globalAlpha = ghost ? 0.5 : 1;
+        ctx.shadowBlur = 16; ctx.shadowColor = ghost ? '#c9a6ff' : trailColor(); // glow neon pe personaj
         drawCharCentered(charById(save.skin), TUNE.playerSize, gravDir);
-        ctx.shadowBlur = 0;
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
         ctx.restore();
       }
       if (shield) {
@@ -2611,6 +3244,17 @@
       ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
     }
     ctx.globalAlpha = 1;
+
+    // BLACKOUT / eclipsa: totul se intuneca in afara unui cerc in jurul tau; obstacolele raman slab vizibile,
+    // iar proiectilele boss-ului se redeseneaza peste, ca sa straluceasca in intuneric
+    if (darkLvl > 0.02) {
+      const pcx = player.x + TUNE.playerSize / 2, pcy = player.y + TUNE.playerSize / 2;
+      const dg = ctx.createRadialGradient(pcx, pcy, 70, pcx, pcy, 250);
+      dg.addColorStop(0, 'rgba(2,2,10,0)');
+      dg.addColorStop(1, 'rgba(2,2,10,' + (0.8 * darkLvl).toFixed(3) + ')');
+      ctx.fillStyle = dg; ctx.fillRect(-40, -40, W + 80, H + 80);
+      if (boss) for (const s of boss.shots) drawBossShot(s, boss.def.col);
+    }
 
     ctx.restore();
 
@@ -2639,7 +3283,7 @@
       ctx.textAlign = 'center';
       if (mode === 'daily') neonText('DAILY', W - 52, 27, 14, '#ffd700');
       else if (mode === 'level') {
-        neonText('LEVEL ' + lvlN, W - 62, 27, 14, world2() ? '#39ff88' : '#ff8c00');
+        neonText('LEVEL ' + lvlN, W - 62, 27, 14, WORLD_COL[worldOf(lvlN) - 1]);
         const frac = Math.min(1, dist / (lvlLenM(lvlN) * 10));
         ctx.fillStyle = 'rgba(255,255,255,0.15)';
         roundRect(W/2 - 75, 46, 150, 5, 2.5); ctx.fill();
@@ -2685,10 +3329,21 @@
         roundRect(46, py - 4, Math.max(4, 50 * frac), 7, 3.5); ctx.fill();
         py += 38;
       };
-      if (magnetT > 0) badge('magnet', '#ffd700', magnetT / TUNE.magnetDur);
-      if (slowmoT > 0) badge('slowmo', '#7db3ff', slowmoT / TUNE.slowmoDur);
-      if (goldRushT > 0) badge('gold', '#ffb300', goldRushT / TUNE.goldDur);
+      if (magnetT > 0) badge('magnet', '#ffd700', magnetT / puDur('magnet'));
+      if (slowmoT > 0) badge('slowmo', '#7db3ff', slowmoT / puDur('slowmo'));
+      if (goldRushT > 0) badge('gold', '#ffb300', goldRushT / puDur('gold'));
+      if (ghostT > 0)  badge('ghost', '#c9a6ff', ghostT / puDur('ghost'));
+      if (doubleT > 0) badge('double', '#ff7ad9', doubleT / puDur('double'));
       if (shield)      badge('shield', '#00ff9d', 1);
+      // mesajul mystery box-ului, sub HUD
+      if (popMsgT > 0) {
+        ctx.globalAlpha = Math.min(1, popMsgT * 2.5);
+        const sc = 1 + Math.max(0, popMsgT - 1.4) * 1.5;
+        ctx.save(); ctx.translate(W / 2, 94); ctx.scale(sc, sc);
+        neonText(popMsg, 0, 0, 18, popCol);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
       ctx.textAlign = 'center';
     } else if (state === S.DEAD) {
       const cy = H / 2;
@@ -2696,7 +3351,7 @@
       neonText(dtitle, W/2, 56, 28, '#ff2d55');
       neonText(score().toString(), W/2, 98, 36, '#ffffff');
       ctx.font = '13px Courier New'; ctx.fillStyle = '#aabbdd';
-      ctx.fillText('Best: ' + best + '    \u{1F7E1} ' + coinCount + '    ' + Math.floor(dist/10) + 'm    ' + flips + ' flips', W/2, 122);
+      ctx.fillText('Best: ' + best + '    \u{1F7E1} ' + coinCount + (runBonusCoins > 0 ? ' (+' + runBonusCoins + ' bonus)' : '') + '    ' + Math.floor(dist/10) + 'm    ' + flips + ' flips', W/2, 122);
 
       let ty = 148;
       // clasament daily (ascuns complet cand nu e disponibil)
@@ -2881,21 +3536,28 @@
     drawMissions(colW * 1.5, Math.max(H * 0.26, 86), mbw);
 
     // coloana dreapta: butoane
-    const bw = Math.min(200, colW - 20), bh = 36;
+    const bw = Math.min(200, colW - 20);
     const bx = colW * 2.5 - bw / 2;
     const bfont = bw < 170 ? 12 : 15; // button() micsoreaza singur textul daca nu incape
     let by = Math.max(H * 0.18, 68);
-    zones.levels = button(bx, by, bw, bh, 'LEVELS ' + (save.lvl.max - 1) + '/' + LVL_COUNT, '#ff8c00', bfont); by += 46;
-    zones.crate = button(bx, by, bw, bh, 'BALL CLAW ' + TUNE.crateCost + ' \u{1F7E1}', '#ffd700', bfont); by += 46;
-    zones.daily = button(bx, by, bw, bh, 'DAILY', '#b026ff', bfont); by += 46;
-    zones.ach = button(bx, by, bw, bh, 'ACHIEVEMENTS ' + save.ach.length + '/' + ACH.length, '#00ff9d', bfont); by += 46;
     // plata unica de scoatere a reclamelor - doar in aplicatie, ascuns dupa cumparare
-    if (isNative && !save.noAds) {
-      zones.noads = button(bx, by, bw, bh, 'REMOVE ADS' + (iapPrice ? '  ' + iapPrice : ''), '#ff5a7a', bfont); by += 46;
-    }
+    const showNoAds = isNative && !save.noAds;
     // o tragere gratis pe zi la BALL CLAW, contra unei reclame rewarded
-    if ((isNative || isCG) && rewardReady && save.freeClaw !== dateStr()) {
-      zones.freeclaw = button(bx, by, bw, bh, '▶ FREE BALL CLAW', '#00e5ff', bfont); by += 46;
+    const showFree = (isNative || isCG) && rewardReady && save.freeClaw !== dateStr();
+    // pasul dintre butoane se strange pe ecranele joase, ca sa incapa toate (pana la 7)
+    const nBtn = 5 + (showNoAds ? 1 : 0) + (showFree ? 1 : 0);
+    const step = Math.max(38, Math.min(46, (H - 8 - by) / nBtn)), bh = Math.min(36, step - 6);
+    const cleared = Object.keys(save.lvl.stars).filter(k => save.lvl.stars[k] > 0).length;
+    zones.levels = button(bx, by, bw, bh, 'LEVELS ' + cleared + '/' + LVL_COUNT, '#ff8c00', bfont); by += step;
+    zones.crate = button(bx, by, bw, bh, 'BALL CLAW ' + TUNE.crateCost + ' \u{1F7E1}', '#ffd700', bfont); by += step;
+    zones.shop = button(bx, by, bw, bh, 'UPGRADES ' + upgTotal(save) + '/' + UPGRADES.reduce((a, u) => a + u.max, 0), '#ffb020', bfont); by += step;
+    zones.daily = button(bx, by, bw, bh, 'DAILY', '#b026ff', bfont); by += step;
+    zones.ach = button(bx, by, bw, bh, 'ACHIEVEMENTS ' + save.ach.length + '/' + ACH.length, '#00ff9d', bfont); by += step;
+    if (showNoAds) {
+      zones.noads = button(bx, by, bw, bh, 'REMOVE ADS' + (iapPrice ? '  ' + iapPrice : ''), '#ff5a7a', bfont); by += step;
+    }
+    if (showFree) {
+      zones.freeclaw = button(bx, by, bw, bh, '▶ FREE BALL CLAW', '#00e5ff', bfont); by += step;
     }
 
     // CrazyGames: cu adblock (sau reclame oprite) bonusurile cu reclama dispar - spunem de ce
@@ -3374,13 +4036,90 @@
     ctx.textAlign = 'center';
   }
 
+  // ---------- MAGAZIN DE UPGRADE-URI ----------
+  let shopZones = null, shopBack = null, shopFlash = null, shopMsg = '', shopMsgT = 0;
+  function buyUpgrade(u) {
+    const lv = upgLv(u.id);
+    if (lv >= u.max) { sfx('deny'); return; }
+    const cost = upgCost(u, lv);
+    if (save.wallet < cost) { sfx('deny'); shopFlash = { id: u.id, t: tNow, ok: false }; return; }
+    save.wallet -= cost;
+    if (!save.upg) save.upg = {};
+    save.upg[u.id] = lv + 1;
+    sfx('buy');
+    shopFlash = { id: u.id, t: tNow, ok: true };
+    const n0 = missionToasts.length;
+    checkAch();
+    if (missionToasts.length > n0) { shopMsg = missionToasts[missionToasts.length - 1]; shopMsgT = tNow; missionToasts.length = n0; }
+    persist();
+  }
+  function renderShop() {
+    ctx.textAlign = 'center';
+    const cx = W / 2;
+    neonText('UPGRADES', cx, 36, 22, '#ffb020');
+    ctx.font = 'bold 13px Courier New'; ctx.fillStyle = '#ffd700';
+    ctx.fillText('\u{1F7E1} ' + save.wallet, cx, 58);
+    const cols = 3, rows = 2, gx = 12, gy = 12;
+    const cw = Math.min(250, (W - 40 - gx * (cols - 1)) / cols);
+    const backH = 150 * imgRatio('back');
+    const top = 72, ch = Math.max(84, Math.min(122, (H - top - backH - 22 - gy) / rows));
+    const sx = cx - (cols * cw + (cols - 1) * gx) / 2;
+    shopZones = [];
+    UPGRADES.forEach((u, i) => {
+      const x = sx + (i % cols) * (cw + gx), y = top + Math.floor(i / cols) * (ch + gy);
+      const lv = upgLv(u.id), maxed = lv >= u.max, cost = maxed ? 0 : upgCost(u, lv), afford = !maxed && save.wallet >= cost;
+      const fl = shopFlash && shopFlash.id === u.id ? Math.max(0, 1 - (tNow - shopFlash.t) / 0.5) : 0;
+      ctx.fillStyle = 'rgba(8,10,30,0.82)';
+      roundRect(x, y, cw, ch, 12); ctx.fill();
+      if (fl > 0) { ctx.globalAlpha = fl * 0.35; ctx.fillStyle = shopFlash.ok ? '#00ff9d' : '#ff2d55'; roundRect(x, y, cw, ch, 12); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = maxed ? '#00ff9d' : u.col; ctx.lineWidth = 2;
+      roundRect(x, y, cw, ch, 12); ctx.stroke();
+      // iconita + nume + descriere
+      if (u.id === 'shield') drawIcon('shield', x + 24, y + 24, 22, u.col);
+      else drawIcon(u.id, x + 24, y + 24, 22, u.col);
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 13px Courier New'; ctx.fillStyle = '#ffffff';
+      ctx.fillText(u.name, x + 44, y + 22);
+      ctx.font = '10px Courier New'; ctx.fillStyle = '#8899bb';
+      ctx.fillText(u.desc, x + 44, y + 36);
+      // nivel (bulinele) + efect acum -> urmator
+      const py = y + Math.min(58, ch * 0.5);
+      for (let k = 0; k < u.max; k++) {
+        ctx.fillStyle = k < lv ? u.col : 'rgba(255,255,255,0.14)';
+        roundRect(x + 12 + k * 17, py - 7, 13, 7, 3); ctx.fill();
+      }
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 11px Courier New';
+      ctx.fillStyle = maxed ? '#00ff9d' : '#aabbdd';
+      ctx.fillText(maxed ? u.info(lv) : u.info(lv) + ' \u2192 ' + u.info(lv + 1), x + cw - 12, py);
+      // buton de cumparare
+      const bh2 = Math.min(28, ch - (py - y) - 14), by2 = y + ch - bh2 - 8;
+      ctx.fillStyle = maxed ? 'rgba(0,255,157,0.12)' : afford ? 'rgba(255,176,32,0.18)' : 'rgba(255,255,255,0.05)';
+      roundRect(x + 10, by2, cw - 20, bh2, 8); ctx.fill();
+      ctx.strokeStyle = maxed ? '#00ff9d' : afford ? '#ffb020' : 'rgba(150,160,190,0.35)'; ctx.lineWidth = 1.5;
+      roundRect(x + 10, by2, cw - 20, bh2, 8); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 12px Courier New';
+      ctx.fillStyle = maxed ? '#00ff9d' : afford ? '#ffd700' : '#667799';
+      ctx.fillText(maxed ? 'MAXED' : 'UPGRADE  ' + cost + ' \u{1F7E1}', x + cw / 2, by2 + bh2 / 2 + 4);
+      shopZones.push({ x, y, w: cw, h: ch, u });
+    });
+    if (shopMsg && tNow - shopMsgT < 2.5) {
+      ctx.globalAlpha = Math.min(1, (2.5 - (tNow - shopMsgT)) * 2);
+      neonText(shopMsg, cx, top + rows * (ch + gy) + 4, 12, '#00ff9d');
+      ctx.globalAlpha = 1;
+    }
+    ctx.textAlign = 'center';
+    shopBack = imgButton('back', cx - 75, H - backH - 10, 150);
+  }
+
   // ---------- SELECTIE NIVELURI ----------
   function renderLvlSelect() {
     ctx.textAlign = 'center';
     const cx = W / 2;
-    // doua pagini = doua lumi; sagetile schimba lumea
-    const w2 = lvlPage === 1, wcol = w2 ? '#39ff88' : '#ff8c00';
-    neonText(w2 ? 'WORLD 2 \u2022 TOXIC CORE' : 'WORLD 1 \u2022 NEON GRID', cx, 38, 20, wcol);
+    // trei pagini = trei lumi; sagetile schimba lumea
+    const wcol = WORLD_COL[lvlPage];
+    neonText(['WORLD 1 \u2022 NEON GRID', 'WORLD 2 \u2022 TOXIC CORE', 'WORLD 3 \u2022 SOLAR FORGE'][lvlPage], cx, 38, 20, wcol);
     ctx.font = '11px Courier New'; ctx.fillStyle = '#8899bb';
     ctx.fillText('same map on every try \u2022 coins = stars \u2022 boss every 10 levels', cx, 58);
     const arrowL = imgIcon('larrow', cx - 230 < 30 ? 30 : cx - 230, 33, 30);
@@ -3422,7 +4161,8 @@
       lvlZones.push({ x, y, w: cell, h: cell + 16, n });
     }
     ctx.font = '11px Courier New'; ctx.fillStyle = '#667799';
-    if (w2 && save.lvl.max <= 30) { ctx.fillStyle = '#39ff88'; ctx.fillText('clear level 30 to unlock World 2', cx, H - 30); ctx.fillStyle = '#667799'; }
+    const lockAt = lvlPage * 30;
+    if (lvlPage > 0 && save.lvl.max <= lockAt) { ctx.fillStyle = wcol; ctx.fillText('clear level ' + lockAt + ' to unlock World ' + (lvlPage + 1), cx, H - 30); ctx.fillStyle = '#667799'; }
     ctx.fillText('tap anywhere else to return to the menu', cx, H - 14);
   }
 
@@ -3508,8 +4248,11 @@
       place(spawnPortal, 0.5); clear();
       // obstacole noi (rotor / bloc mobil / warp)
       for (const c of [0.1, 0.5, 0.9]) { place(() => spawnNew(W + 60), c); clear(); }
+      // 1.6: pistoane, mystery box, power-up-urile noi
+      place(() => spawnPiston(W + 60), 0.5); for (const o of obstacles) o.t = o.per * 0.6; step(); clear();
+      place(() => { powerups.push({ x: W + 60, y: H / 2, kind: 'mystery', taken: false }); powerups.push({ x: W + 160, y: H / 2, kind: 'ghost', taken: false }); }, 0.5); clear();
       // efectele power-up-urilor
-      shield = true; magnetT = 1; slowmoT = 0.5; goldRushT = 0.5; step(); step();
+      shield = true; magnetT = 1; slowmoT = 0.5; goldRushT = 0.5; ghostT = 1.5; doubleT = 1; step(); step();
       // boss-ii cu toate atacurile (raze + proiectile in ecran)
       for (let i = 0; i < BOSSES.length; i++) {
         startBoss(15, i); boss.enter = 1; boss.rage = i === 0;
@@ -3527,10 +4270,11 @@
       for (const c of [0.1, 0.45, 0.74, 0.8, 0.95]) place(spawn, c);
       for (const c of [0.1, 0.5, 0.9]) place(() => spawnNew(W + 60), c);
       place(spawnPortal, 0.5);
+      place(() => spawnPiston(W + 60), 0.5);
       startBoss(15, 2); boss.enter = 1; boss.rage = true;
       boss.atk = makeBossAtk(boss, 'wallbeam', false); boss.atk.t = 1.1;
       burst(W / 2, H / 2, '#ff2d55', 20);
-      player.inv = 99; render();
+      player.inv = 99; darkLvl = 0.5; render();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 0.97; ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.globalAlpha = 1;
