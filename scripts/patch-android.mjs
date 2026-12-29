@@ -1,7 +1,8 @@
 // Patch-uri dupa `npx cap add android` / `npx cap sync` (idempotent, rulabil oricand):
 // 1. AdMob APPLICATION_ID in AndroidManifest.xml (ID de TEST Google - inlocuieste la publicare).
 // 2. Orientare sensorLandscape pe MainActivity (jocul e gandit landscape).
-// 3. MainActivity cu mod imersiv (fara bara de status / navigare).
+// 3. MainActivity cu mod imersiv (fara bara de status / navigare) + repornirea timerelor
+//    WebView-ului dupa o reclama full-screen (altfel jocul mergea cu lag dupa reclama).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -42,13 +43,30 @@ fs.writeFileSync(manifestPath, xml);
 const MAIN_ACTIVITY = `package com.nclaudiu.gravityflip;
 
 import android.view.View;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+  // Cand o reclama full-screen acopera jocul, stratul Cordova (cerut de cordova-plugin-purchase)
+  // apeleaza webView.pauseTimers() - GLOBAL, pentru toate WebView-urile, inclusiv al reclamei.
+  // Daca la inchidere timerele raman oprite / sunt oprite din nou, jocul merge cu lag si incetinit.
+  // Le repornim de fiecare data cand aplicatia revine in fata.
+  private void wakeWebView() {
+    WebView wv = bridge != null ? bridge.getWebView() : null;
+    if (wv != null) { wv.onResume(); wv.resumeTimers(); }
+  }
+
+  @Override
+  public void onResume() {
+    super.onResume();
+    wakeWebView();
+  }
+
   @Override
   public void onWindowFocusChanged(boolean hasFocus) {
     super.onWindowFocusChanged(hasFocus);
     if (hasFocus) {
+      wakeWebView();
       getWindow().getDecorView().setSystemUiVisibility(
         View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
           | View.SYSTEM_UI_FLAG_FULLSCREEN

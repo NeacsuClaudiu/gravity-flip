@@ -1,0 +1,11 @@
+<en-US>
+NEW in 1.7:
+• All power-ups now come from the Mystery Box
+• New BALL CLAW animation: the claw grabs a ball from the pile and opens it
+• Coin STREAK: collect every coin in a row for bonus coins
+• Every Gold Rush coin can now be collected
+• Bosses appear in random order and use only their own attacks
+• Rare gems are now worth 5 coins
+• Redesigned gravity portal and Sentinel eye
+• Fixed slow motion / lag after watching an ad
+</en-US>

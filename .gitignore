@@ -16,3 +16,6 @@ store-assets/promo/game-test.html
 store-assets/promo/contact*.png
 dist-crazygames/
 gravity-breach-crazygames.zip
+
+# copie de test cu bani infiniti (scripts/make-test-coins.mjs)
+test-bani-infiniti.html

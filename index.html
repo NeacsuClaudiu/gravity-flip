@@ -51,8 +51,7 @@
     magnetDur: 7, magnetRange: 170,
     slowmoDur: 4, slowmoFactor: 0.55,
     goldDur: 6, ghostDur: 5, doubleDur: 8,
-    portalEvery: [22, 34], portalDur: 11,
-    comboWindow: 2.5, comboMax: 5,
+    boxEvery: [22, 34],
     crateCost: 250,
   };
   // gaura per-perete (gapMul variaza marimea, dar niciodata sub baza jucabila)
@@ -543,14 +542,14 @@
   tiered('rc', v => v + ' coins in one run',                [25, 60, 120, 250],                                      RW, st => st.bestRunCoins);
   tiered('rr', v => v + ' rare gems in total',              [5, 30, 150, 600],                                       RW, st => st.rareCoins);
   tiered('pu', v => 'Grab ' + v + ' power-ups',             [10, 100, 500, 2000],                                    RW, st => st.powerups);
-  tiered('po', v => 'Enter ' + v + ' portals',              [5, 30, 150, 600],                                       RW, st => st.portals);
+  tiered('po', v => 'Get ' + v + ' box curses',             [5, 30, 150, 600],                                       RW, st => st.portals);
   tiered('cr', v => 'Open ' + v + ' crates',                [3, 15, 60, 150],                                        RW, st => st.crates);
   special('sp_coin1',  'First coin',                              20,  st => st.totalCoins >= 1);
   special('sp_nopow',  '2500 m without any power-up',             300, st => st.noPowerRun);
   special('sp_noflip', '300 m without flipping',                  100, st => st.noFlipRun);
   special('sp_fast',   'Die within the first 3 seconds',          20,  st => st.earlyDeath);
   special('sp_3rare',  '5 gems in a single run',                  200, st => st.tripleRare);
-  special('sp_psurv',  'Survive a portal effect',                 100, st => st.portalSurvived);
+  special('sp_psurv',  'Survive a box curse',                     100, st => st.portalSurvived);
   special('sp_daily',  'Play a Daily Challenge',                  50,  st => st.dailyPlayed);
   special('sp_legend', 'Own a LEGENDARY character',               500, (st, sv) => sv.unlocked.some(id => charById(id).rarity === 2));
   special('sp_allcom', 'Own all common characters',               200, (st, sv) => CHARS.filter(c => c.rarity === 0).every(c => sv.unlocked.includes(c.id)));
@@ -685,7 +684,7 @@
         AdMobP.addListener('onRewardedVideoAdDismissed', () => {
           if (rewardGot && rewardCb) { const cb = rewardCb; rewardCb = null; try { cb(); } catch (e) {} }
           rewardCb = null; rewardGot = false;
-          rewardPrepare();
+          // urmatoarea rewarded se incarca abia cand nu mai joci (la moarte / in meniu)
         });
       } catch (e) {}
       adPrepare();
@@ -702,7 +701,7 @@
     deathsSinceAd++;
     if (deathsSinceAd < 3 || !adReady) { adPrepare(); return; } // inca nu e a 3-a moarte / reclama nu e incarcata
     deathsSinceAd = 0; adReady = false;
-    AdMobP.showInterstitial().catch(() => {}).then(() => adPrepare());
+    AdMobP.showInterstitial().catch(() => {}); // urmatoarea se incarca la moartea urmatoare, nu in timpul rundei
   }
 
   // reclame rewarded (alegi sa te uiti): revive / 2x coins / free ball claw
@@ -818,19 +817,22 @@
   let crateResult = null;
   let crateAnimT = 0, crateFx = { grab: false, drop: false, open: false, reveal: false };
   let crateParts = null; // particulele exploziei
-  const CRATE_T = 4.9; // durata animatiei claw machine (cu suspans pe piedestal)
+  // timpii animatiei claw machine: gheara intra in gramada, prinde o bila, o scoate, iar bila vine
+  // in fata ecranului, tremura, crapa la mijloc si se deschide; la CRATE_T apare cardul cu premiul
+  const CT = { idle: 0.3, down: 1.15, close: 1.55, lift: 2.45, fly: 3.2, hold: 4.4 };
+  const CRATE_T = 5.1;
   let mode = 'endless', lvlN = 1, lbTop = null, lbRank = 0;
   let lvlZones = null, lvlDoneZones = null, lvlArrows = null, lvlPage = 0;
   let lvlCoinsSpawned = 0, lvlStars = 0, lvlReward = [];
 
-  let player, obstacles, coins, powerups, portals, particles, trail;
+  let player, obstacles, coins, powerups, particles, trail, floats = [];
   let speed, dist, coinCount, coinPoints, gravDir, flips;
-  let spawnTimer, portalTimer, shake, flashT, tNow = 0;
-  let magnetT, slowmoT, shield, goldRushT, goldSpawnT, goldPhase, puBag = [];
+  let spawnTimer, boxTimer, shake, flashT, tNow = 0;
+  let magnetT, slowmoT, shield, goldRushT, goldSpawnT, goldPhase, goldTop = false, goldLeft = 0, goldPause = 0, puBag = [];
   let ghostT = 0, doubleT = 0, extraCoins = 0, runMystery = 0, runPhased = 0, runBonusCoins = 0;
   let popMsg = '', popMsgT = 0, popCol = '#00ff9d', darkLvl = 0, trailN = 0;
-  let combo, comboT;
-  let boss = null, bossMsg = '', bossMsgT = 0, nextBossT = 0, bossIdx = 0;
+  let streak, streakLostT; // banuti luati la rand (fara sa ratezi vreunul)
+  let boss = null, bossMsg = '', bossMsgT = 0, nextBossT = 0;
   let effect, effectT;
   let runTime, runPower, runRare, runPortals, runPortalSurv;
   // revive / 2x coins (rewarded) + contorizare pe segmente ca revive-ul sa nu dubleze statisticile
@@ -844,7 +846,7 @@
     else if (mode === 'level') rng = mulberry32(strHash('gf-lvl-' + lvlN));
     else rng = null;
     player = { x: 90, y: 0, vy: 0, grounded: true, inv: 0 };
-    obstacles = []; coins = []; powerups = []; portals = []; particles = []; trail = [];
+    obstacles = []; coins = []; powerups = []; particles = []; trail = []; floats = [];
     // lumea 2 creste mai lent viteza (are deja obstacole mai grele)
     // lumea 3 creste si mai lent (pistoane + boss nou)
     speed = TUNE.baseSpeed + (mode === 'level' ? Math.min(lvlN, 30) * 8 + Math.min(Math.max(0, lvlN - 30), 30) * 5 + Math.max(0, lvlN - 60) * 3 : 0);
@@ -852,19 +854,19 @@
     dist = 0; coinCount = 0; coinPoints = 0; flips = 0;
     gravDir = 1;
     spawnTimer = 1.2;
-    portalTimer = rand(TUNE.portalEvery[0], TUNE.portalEvery[1]) * 0.6;
+    boxTimer = rand(TUNE.boxEvery[0], TUNE.boxEvery[1]) * 0.6;
     shake = 0; flashT = 0;
     magnetT = 0; slowmoT = 0; goldRushT = 0; goldSpawnT = 0; goldPhase = 0; puBag = [];
     shield = upgLv('shield') > 0; // upgrade START SHIELD
     ghostT = 0; doubleT = 0; extraCoins = 0; runMystery = 0; runPhased = 0; runBonusCoins = 0; popMsgT = 0; darkLvl = 0;
     bankedMystery = 0; bankedPhased = 0;
-    combo = 1; comboT = 0;
+    streak = 0; streakLostT = 0;
     effect = null; effectT = 0;
     runTime = 0; runPower = 0; runRare = 0; runPortals = 0; runPortalSurv = false;
     runRevived = false; runDoubled = false; runCounted = false;
     bankedM = 0; bankedCoins = 0; bankedFlips = 0; bankedRare = 0; bankedPower = 0; bankedPortals = 0;
     lbTop = null; lbRank = 0;
-    boss = null; bossMsgT = 0; nextBossT = BOSS_FIRST_T; bossIdx = 0;
+    boss = null; bossMsgT = 0; nextBossT = BOSS_FIRST_T;
     player.y = H - TUNE.floorH - TUNE.playerSize;
   }
 
@@ -912,7 +914,7 @@
     crateResult = { ch, isTrail, dupe, refund, capCol: PAL[Math.floor(Math.random() * PAL.length)] };
     if (isCG && rarity === 2 && !dupe) { try { CG.game.happytime(); } catch (e) {} }
     crateAnimT = 0;
-    crateFx = { grab: false, drop: false, open: false, reveal: false };
+    crateFx = { grab: false, fly: false, drop: false, open: false, reveal: false };
     crateParts = null;
     state = S.CRATE;
     sfx('coin');
@@ -1020,7 +1022,10 @@
       state = S.MENU; return;
     }
     if (state === S.CRATE) {
-      if (crateAnimT < CRATE_T) crateAnimT = CRATE_T; // skip animatia
+      if (crateAnimT < CRATE_T) { // skip animatia (fara sunetele de pe drum, toate deodata)
+        crateAnimT = CRATE_T;
+        crateFx.grab = crateFx.fly = crateFx.drop = crateFx.open = true;
+      }
       else state = S.MENU;
       return;
     }
@@ -1056,9 +1061,9 @@
     const L = (H - 2 * TUNE.floorH) / 2 - 10;
     const w = (R() < 0.5 ? -1 : 1) * (1.25 + R() * 0.5);
     obstacles.push({ type: 'rotor', x: px + L, cy: H / 2, L, len: L, a: R() * Math.PI, w, t: 0 });
-    coins.push({ x: px + L, y: TUNE.floorH + 22, taken: false, rare: false });
-    coins.push({ x: px + L, y: H - TUNE.floorH - 22, taken: false, rare: false });
-    lvlCoinsSpawned += 2;
+    // un singur banut, pe sina pe care esti acum (bratul elibereaza pe rand fiecare jumatate)
+    coins.push({ x: px + L, y: gravDir < 0 ? TUNE.floorH + 22 : H - TUNE.floorH - 22, taken: false, rare: false });
+    lvlCoinsSpawned += 1;
     return (2 * L + 60) / Math.max(260, speed);
   }
   function spawnMover(px) {
@@ -1163,11 +1168,15 @@
       } else {                  // tunel prin mijloc (te "incadrezi" in el)
         gapH = Math.min(205, playH - 80); gapY = TUNE.floorH + (playH - Math.min(205, playH - 80)) / 2;
       }
-      obstacles.push({ type: 'slab', x: px, len, gapY, gapH });
-      // monede pe mijlocul culoarului, ca ghidaj
-      const cy = gapY + gapH / 2;
+      const slab = { type: 'slab', x: px, len, gapY, gapH };
+      obstacles.push(slab);
+      // banuti-ghid: UN sir, lipit de o suprafata a culoarului (pe mijloc nu puteau fi luati).
+      // Culoar sus -> pe tavan, culoar jos -> pe podea, tunel -> pe suprafata pe care aterizezi
+      // (opusa sinei pe care esti acum). Daca alergi pe cealalta suprafata, sirul vine la tine.
       const nc = Math.floor(len / 60);
-      for (let i = 0; i < nc; i++) coins.push({ x: px + 34 + i * 60, y: cy, taken: false, rare: false });
+      const top = zone < 0.35 ? true : zone < 0.70 ? false : gravDir > 0;
+      for (let i = 0; i < nc; i++)
+        coins.push({ x: px + 34 + i * 60, y: top ? gapY + 22 : gapY + gapH - 22, taken: false, rare: false, slab });
       lvlCoinsSpawned += nc;
       return (len + 160) / Math.max(260, speed);
     } else if (r < 0.85) {
@@ -1201,10 +1210,48 @@
           const t = puBag[i]; puBag[i] = puBag[j]; puBag[j] = t;
         }
       }
-      powerups.push({ x: px, y: H / 2 + rand(-50, 50), kind: puBag.pop(), taken: false });
+      // toate puterile stau acum in MYSTERY BOX: pe drum apare doar cutia. Sacul se consuma
+      // la fel ca inainte (aceleasi apeluri R()), ca hartile nivelurilor cu seed sa nu se schimbe
+      puBag.pop();
+      powerups.push({ x: px, y: H / 2 + rand(-50, 50), kind: 'mystery', taken: false });
     }
     return 0;
   }
+
+  // STREAK: banutii luati la rand. La fiecare 10 primesti +5 banuti (la fiecare 50: +25); se pierde
+  // cand treci de un banut fara sa-l iei. Diamantele (rare) nu conteaza - sunt puse intentionat in
+  // locuri riscante. Niciun banut nu sta deasupra altuia (sus + jos pe acelasi x): toti pot fi luati.
+  function addStreak() {
+    streak++;
+    if (streak % 10 === 0) {
+      const bonus = streak % 50 === 0 ? 25 : 5;
+      coinCount += bonus; extraCoins += bonus; coinPoints += bonus * 5;
+      popMsg = 'STREAK ' + streak + '!  +' + bonus + ' \u{1F7E1}'; popMsgT = 1.3; popCol = '#ffd700';
+      sfx('rare');
+    }
+  }
+  function missCoins() {
+    const px = player.x + TUNE.playerSize / 2 - 36; // a trecut de raza in care il puteai lua
+    for (const c of coins) {
+      if (c.taken || c.rare || c.missed || c.x > px) continue;
+      c.missed = true;
+      if (streak >= 5) streakLostT = 1.1;
+      streak = 0;
+    }
+  }
+  // in culoar, sirul de banuti ramas in fata ta trece pe suprafata pe care alergi
+  function followSlabCoins() {
+    if (!player.grounded) return;
+    const ccx = player.x + TUNE.playerSize / 2, top = gravDir < 0;
+    for (const c of coins) {
+      const o = c.slab;
+      if (!o || c.taken || c.x < ccx + 20 || ccx < o.x || ccx > o.x + o.len) continue;
+      const y = top ? o.gapY + 22 : o.gapY + o.gapH - 22;
+      if (c.y !== y) { c.y = y; burst(c.x, y, '#ffd700', 3); }
+    }
+  }
+
+  const GEM_COINS = 5; // cat valoreaza diamantul rar (cubul cyan care se roteste)
 
   function coinLine(x, onCeilSide, n) {
     const y = onCeilSide ? TUNE.floorH + 22 : H - TUNE.floorH - 22;
@@ -1212,32 +1259,24 @@
     lvlCoinsSpawned += n;
   }
 
-  // e punctul (x,y) in interiorul unui obstacol solid? (pt. a nu pune banuti necolectabili)
-  function pointInObstacle(x, y, pad) {
+  // e vreun obstacol la mai putin de m pixeli pe orizontala de x? (GOLD RUSH nu pune banuti acolo:
+  // ca sa ocolesti obstacolul ai fi pe cealalta sina, deci banutul n-ar putea fi luat)
+  function obstacleNear(x, m) {
     for (const o of obstacles) {
-      if (o.type === 'wall') {
-        const gapH = wallGapH(o), wallW = o.w || 26;
-        const wy = o.gapTop ? TUNE.floorH + gapH : TUNE.floorH;
-        const wh = H - 2 * TUNE.floorH - gapH;
-        if (x > o.x - pad && x < o.x + wallW + pad && y > wy - pad && y < wy + wh + pad) return true;
-      } else if (o.type === 'slab') {
-        if (x > o.x - pad && x < o.x + o.len + pad) {
-          if (y < o.gapY + pad && y > TUNE.floorH) return true;
-          if (y > o.gapY + o.gapH - pad && y < H - TUNE.floorH) return true;
-        }
-      } else if (o.type === 'laser') {
-        const lHalf = o.gap / 2;
-        if (x > o.x - 10 - pad && x < o.x + 10 + pad && (y < o.cy - lHalf + pad || y > o.cy + lHalf - pad)) return true;
-      } else if (o.type === 'rotor') {
-        if (Math.hypot(x - o.x, y - o.cy) < o.L + pad) return true; // tot discul maturat de bara
-      } else if (o.type === 'mover') {
-        if (Math.abs(x - (o.x + o.sz / 2)) < o.sz / 2 + pad) return true; // toata coloana pe care urca/coboara
-      } else if (o.type === 'piston') {
-        const L = pistonLen();
-        if (x > o.x - pad && x < o.x + PISTON_W + pad && (o.top ? y < TUNE.floorH + L + pad : y > H - TUNE.floorH - L - pad)) return true;
-      }
+      if (o.type === 'warp') continue;
+      const a = o.type === 'rotor' ? o.x - o.L : o.type === 'laser' ? o.x - 10 : o.x;
+      const b = o.type === 'rotor' ? o.x + o.L : o.type === 'laser' ? o.x + 10
+        : o.type === 'slab' ? o.x + o.len : o.type === 'spike' ? o.x + TUNE.spikeW
+        : o.type === 'piston' ? o.x + PISTON_W : o.type === 'mover' ? o.x + o.sz : o.x + (o.w || 40);
+      if (b > x - m && a < x + m) return true;
     }
     return false;
+  }
+  // cat dureaza un flip de pe o sina pe cealalta (cu efectul de gravitatie activ)
+  function flipTime() {
+    const a = TUNE.gravity * (effect === 'grav2' ? 2 : effect === 'lowgrav' ? 0.45 : 1);
+    const d = H - 2 * TUNE.floorH - TUNE.playerSize, v0 = TUNE.flipImpulse;
+    return (-v0 + Math.sqrt(v0 * v0 + 2 * a * d)) / a;
   }
 
   // geometria obstacolelor mobile (folosita si la coliziune, si la desen)
@@ -1247,8 +1286,9 @@
     return H / 2 + Math.sin(o.ph + o.w * o.t) * amp; // centrul blocului
   }
 
-  function spawnPortal() {
-    portals.push({ x: W + 80, y: H / 2 + rand(-50, 50), used: false, a: 0 });
+  // o cutie la cateva zeci de secunde, in locul fostelor portaluri (acelasi apel R())
+  function spawnTimedBox() {
+    powerups.push({ x: W + 80, y: H / 2 + rand(-50, 50), kind: 'mystery', taken: false });
   }
 
   // ---------- PARTICLES ----------
@@ -1259,28 +1299,18 @@
     }
   }
 
-  // ---------- PORTAL EFFECTS ----------
+  // ---------- EFECTE (blestemele din MYSTERY BOX: nume + culoare pentru HUD) ----------
   // primele 4 = efectele vechi (singurele in nivelurile 1-60); LOW GRAVITY + BLACKOUT sunt noi in 1.6;
   // HYPER SPEED vine doar din mystery box
   const EFFECTS = [
-    { id: 'grav2',   name: '2X GRAVITY',      color: '#ff8c00', portal: true },
-    { id: 'turbo',   name: 'TURBO!',          color: '#ff2d55', portal: true },
-    { id: 'rotate',  name: 'UPSIDE DOWN',     color: '#b026ff', portal: true },
-    { id: 'mirror',  name: 'MIRRORED SCREEN', color: '#00ff9d', portal: true },
-    { id: 'lowgrav', name: 'LOW GRAVITY',     color: '#4dd2ff', portal: true },
-    { id: 'dark',    name: 'BLACKOUT',        color: '#ffe14d', portal: true },
-    { id: 'speed2',  name: 'HYPER SPEED',     color: '#ff3df0', portal: false },
+    { id: 'grav2',   name: '2X GRAVITY',      color: '#ff8c00' },
+    { id: 'turbo',   name: 'TURBO!',          color: '#ff2d55' },
+    { id: 'rotate',  name: 'UPSIDE DOWN',     color: '#b026ff' },
+    { id: 'mirror',  name: 'MIRRORED SCREEN', color: '#00ff9d' },
+    { id: 'lowgrav', name: 'LOW GRAVITY',     color: '#4dd2ff' },
+    { id: 'dark',    name: 'BLACKOUT',        color: '#ffe14d' },
+    { id: 'speed2',  name: 'HYPER SPEED',     color: '#ff3df0' },
   ];
-
-  function triggerPortal() {
-    const pool = legacyLvl() ? EFFECTS.slice(0, 4) : EFFECTS.filter(e => e.portal);
-    const e = pool[Math.floor(R() * pool.length)];
-    effect = e.id; effectT = TUNE.portalDur;
-    shake = 10; flashT = 0.3;
-    runPortals++;
-    sfx('portal');
-    burst(player.x + TUNE.playerSize/2, player.y + TUNE.playerSize/2, e.color, 24);
-  }
 
   // durata power-up-urilor, cu upgrade-urile din magazin (+20% pe nivel)
   function puDur(kind) {
@@ -1291,7 +1321,7 @@
     if (kind === 'magnet') magnetT = puDur('magnet');
     else if (kind === 'shield') shield = true;
     else if (kind === 'slowmo') slowmoT = puDur('slowmo');
-    else if (kind === 'gold') { goldRushT = puDur('gold'); goldSpawnT = 0; }
+    else if (kind === 'gold') { goldRushT = puDur('gold'); goldSpawnT = 0; goldPhase = 0; }
     else if (kind === 'ghost') ghostT = puDur('ghost');
     else if (kind === 'double') doubleT = puDur('double');
   }
@@ -1305,22 +1335,29 @@
   }
 
   // ---------- MYSTERY BOX ----------
-  // cub cu "?": cand treci prin el primesti o abilitate la intamplare - de obicei buna (~68%),
-  // uneori rea - si de fiecare data +10 banuti, ca sa merite mereu luat
+  // cub cu "?": singurul lucru de luat de pe drum (nu mai exista power-up-uri sau portaluri separate).
+  // Da o putere la intamplare - de obicei buna (2 din 3), uneori un blestem (fostele efecte de portal) -
+  // si de fiecare data +10 banuti, ca sa merite mereu luat
   const MYSTERY = [
     { id: 'gold',    good: true,  w: 3, name: 'GOLD RUSH!' },
     { id: 'shield',  good: true,  w: 2, name: 'SHIELD!' },
     { id: 'magnet',  good: true,  w: 2, name: 'MAGNET!' },
     { id: 'ghost',   good: true,  w: 2, name: 'GHOST MODE!' },
     { id: 'double',  good: true,  w: 2, name: '2X COINS!' },
-    { id: 'slowmo',  good: true,  w: 1, name: 'SLOW-MO!' },
+    { id: 'slowmo',  good: true,  w: 2, name: 'SLOW-MO!' },
     { id: 'jackpot', good: true,  w: 1, name: 'JACKPOT +50' },
-    { id: 'speed2',  good: false, w: 3, name: 'HYPER SPEED!' },
-    { id: 'grav2',   good: false, w: 2, name: '2X GRAVITY!' },
+    // blestemele: fostele portaluri + cele din 1.6
+    { id: 'speed2',  good: false, w: 1, name: 'HYPER SPEED!' },
+    { id: 'grav2',   good: false, w: 1, name: '2X GRAVITY!' },
+    { id: 'turbo',   good: false, w: 1, name: 'TURBO!' },
+    { id: 'rotate',  good: false, w: 1, name: 'UPSIDE DOWN!' },
+    { id: 'mirror',  good: false, w: 1, name: 'MIRRORED!' },
+    { id: 'lowgrav', good: false, w: 1, name: 'LOW GRAVITY!' },
     { id: 'dark',    good: false, w: 1, name: 'BLACKOUT!' },
   ];
   const MYSTERY_BONUS = 10;
-  const MYSTERY_BAD_T = { speed2: 3.5, grav2: 5, dark: 5 };
+  // cat tine fiecare blestem (portalurile tineau 11 s; din cutie sunt mai scurte)
+  const MYSTERY_BAD_T = { speed2: 3.5, grav2: 5, dark: 5, turbo: 5, rotate: 6, mirror: 6, lowgrav: 6 };
   function openMystery(p) {
     runMystery++;
     let roll = R() * MYSTERY.reduce((a, m) => a + m.w, 0), m = MYSTERY[0];
@@ -1331,7 +1368,8 @@
       if (m.id !== 'jackpot') { applyPower(m.id); runPower++; }
       sfx('legend');
     } else {
-      effect = m.id; effectT = MYSTERY_BAD_T[m.id] || 4;
+      effect = m.id; effectT = MYSTERY_BAD_T[m.id] || 5;
+      runPortals++; // statistica veche „portals” numara acum blestemele din cutie
       shake = 8; sfx('portal');
     }
     popMsg = m.name + '  +' + bonus + ' \u{1F7E1}'; popMsgT = 1.6; popCol = m.good ? '#00ff9d' : '#ff3d6e';
@@ -1368,9 +1406,10 @@
     tNow += rdt;
     if (state === S.CRATE) {
       crateAnimT += rdt;
-      if (!crateFx.grab && crateAnimT >= 1.1)  { crateFx.grab = true; sfx('shield'); }
-      if (!crateFx.drop && crateAnimT >= 2.9)  { crateFx.drop = true; sfx('thud'); }
-      if (!crateFx.open && crateAnimT >= 4.15) { crateFx.open = true; sfx('power'); }
+      if (!crateFx.grab && crateAnimT >= CT.down)  { crateFx.grab = true; sfx('shield'); }
+      if (!crateFx.fly && crateAnimT >= CT.lift)   { crateFx.fly = true; sfx('flip'); }
+      if (!crateFx.drop && crateAnimT >= CT.fly)   { crateFx.drop = true; sfx('thud'); }
+      if (!crateFx.open && crateAnimT >= CT.hold)  { crateFx.open = true; sfx('power'); }
       if (!crateFx.reveal && crateAnimT >= CRATE_T) {
         crateFx.reveal = true;
         sfx('boom');
@@ -1380,7 +1419,7 @@
         const cols = ['#ffd700', '#ff8c00', '#ffffff', crateResult ? RARITY[crateResult.ch.rarity].color : '#ffd700'];
         for (let i = 0; i < 54; i++) {
           const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 380;
-          crateParts.push({ x: W / 2, y: H / 2 + 26, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
+          crateParts.push({ x: W / 2, y: H / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
             life: 0.6 + Math.random() * 0.7, max: 1.3, col: cols[i % cols.length], sz: 3 + Math.random() * 4 });
         }
       }
@@ -1422,40 +1461,38 @@
     for (const t of trail) { t.life -= rdt; t.x -= tDrift; }
     trail = trail.filter(t => t.life > 0);
 
-    // boss: nivelurile multiplu de 10 (ultimele 40%) si endless la fiecare 1500 m
+    // boss: nivelurile multiplu de 10 (ultimele 40%) si endless dupa timp de joc
     if (!boss) {
-      // nivelurile 10/20/30 -> Sentinel / Hive Queen / Crusher, apoi la fel in lumea 2; lumea 3 -> SOLARIS
-      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity, lvlN > 60 ? 3 : (lvlN / 10 - 1) % 3);
+      // nivelurile multiplu de 10: un boss la intamplare (oricare din cei 4), la fiecare incercare
+      if (mode === 'level' && lvlN % 10 === 0 && dist >= lvlPx * 0.6 && dist < lvlPx * 0.6 + 400) startBoss(Infinity, nextBossIdx());
       else if (mode === 'endless') {
         // timp de joc normal, nu metri: la viteza mare nu mai vin boss-ii unul dupa altul
         nextBossT -= rdt;
-        if (nextBossT <= 0) { startBoss(15, bossIdx++); nextBossT = BOSS_EVERY_T; }
+        if (nextBossT <= 0) { startBoss(15, nextBossIdx()); nextBossT = BOSS_EVERY_T; }
       }
     }
     if (boss) updateBoss(dt);
     if (bossMsgT > 0) bossMsgT -= rdt;
 
-    if (!boss) spawnTimer -= dt;
+    if (!boss && goldRushT <= 0) spawnTimer -= dt; // cat tine GOLD RUSH nu apar obstacole noi
     if (spawnTimer <= 0) {
       let extra = 0;
       if (mode !== 'level' || lvlPx - dist > 650) extra = spawn() || 0; // zona libera inainte de finish
       spawnTimer = TUNE.minGapTime + 160 / ws + R() * 0.32 + extra;
     }
 
-    if (!boss) portalTimer -= dt;
-    if (portalTimer <= 0) {
-      spawnPortal();
-      portalTimer = rand(TUNE.portalEvery[0], TUNE.portalEvery[1]);
+    if (!boss) boxTimer -= dt;
+    if (boxTimer <= 0) {
+      spawnTimedBox();
+      boxTimer = rand(TUNE.boxEvery[0], TUNE.boxEvery[1]);
     }
 
     for (const o of obstacles) { o.x -= ws * dt; if (o.t !== undefined) o.t += dt; }
     for (const c of coins) c.x -= ws * dt;
     for (const p of powerups) p.x -= ws * dt;
-    for (const p of portals) { p.x -= ws * dt; p.a += rdt * 4; }
     obstacles = obstacles.filter(o => o.x + (o.len || 0) > -120);
     coins = coins.filter(c => c.x > -40 && !c.taken);
     powerups = powerups.filter(p => p.x > -40 && !p.taken);
-    portals = portals.filter(p => p.x > -80 && !p.used);
 
     if (magnetT > 0) {
       magnetT -= rdt;
@@ -1482,17 +1519,21 @@
     const darkTarget = Math.max(effect === 'dark' ? 1 : 0, boss ? boss.dark : 0);
     darkLvl += (darkTarget - darkLvl) * Math.min(1, rdt * 5);
     if (goldRushT > 0) {
-      // GOLD RUSH: valuri dese de banuti (bonus - nu intra in totalul pentru stele)
+      // GOLD RUSH: siruri dese de banuti pe sine (bonus - nu intra in totalul pentru stele).
+      // Toti pot fi luati: cat tine nu apar obstacole noi, niciun banut nu se pune langa un obstacol
+      // ramas pe ecran, iar intre doua siruri (sus / jos) e o pauza cat dureaza un flip
       goldRushT -= rdt;
       goldSpawnT -= dt;
       if (goldSpawnT <= 0) {
-        // panglica ordonata: un val sinusoidal continuu de banuti
         goldSpawnT = 0.11;
-        goldPhase += 0.55;
-        const amp = Math.min(H / 2 - TUNE.floorH - 60, 150);
-        const gy = H / 2 + Math.sin(goldPhase) * amp;
-        // nu pune banuti in interiorul blocurilor/laserelor (ar fi necolectabili)
-        if (!pointInObstacle(W + 40, gy, 16)) coins.push({ x: W + 40, y: gy, taken: false, rare: false });
+        if (goldPhase === 0) { goldTop = gravDir < 0; goldLeft = 8; } // primul sir: pe sina ta
+        goldPhase++;
+        if (goldLeft > 0) {
+          goldLeft--;
+          const gx = W + 40, gy = goldTop ? TUNE.floorH + 22 : H - TUNE.floorH - 22;
+          if (!boss && !obstacleNear(gx, ws * (flipTime() + 0.15) + 40)) coins.push({ x: gx, y: gy, taken: false, rare: false, gold: true });
+          if (goldLeft === 0) goldPause = Math.ceil((flipTime() + 0.08) / 0.11);
+        } else if (--goldPause <= 0) { goldTop = !goldTop; goldLeft = 8; }
       }
     }
     if (effectT > 0) {
@@ -1503,7 +1544,7 @@
         effect = null; runPortalSurv = true;
       }
     }
-    if (comboT > 0) { comboT -= rdt; if (comboT <= 0) combo = 1; }
+    if (streakLostT > 0) streakLostT -= rdt;
 
     const pbox = { x: player.x + 4, y: player.y + 4, w: TUNE.playerSize - 8, h: TUNE.playerSize - 8 };
     for (const o of obstacles) {
@@ -1511,7 +1552,7 @@
         // poarta warp: daca treci prin jumatatea ei, esti mutat pe sina opusa
         const inHalf = o.top ? player.y + TUNE.playerSize / 2 < H / 2 : player.y + TUNE.playerSize / 2 >= H / 2;
         if (!o.used && inHalf && pbox.x + pbox.w > o.x - 8 && pbox.x < o.x + 8) {
-          o.used = true;
+          o.used = true; o.usedAt = tNow;
           burst(player.x + TUNE.playerSize / 2, player.y + TUNE.playerSize / 2, '#00ff9d', 18);
           player.y = H - player.y - TUNE.playerSize;
           gravDir *= -1; flips++;
@@ -1602,24 +1643,26 @@
     }
     if (boss && updateBossHits(pbox)) return;
 
+    followSlabCoins();
     const ccx = player.x + TUNE.playerSize/2, ccy = player.y + TUNE.playerSize/2;
     for (const c of coins) {
       const dx = c.x - ccx, dy = c.y - ccy;
       if (dx*dx + dy*dy < 34*34) {
         c.taken = true;
         coinCount++;
-        // 2X COINS: fiecare banut conteaza dublu (bonusul nu intra la stelele nivelului)
+        // 2X COINS: fiecare banut conteaza dublu; diamantul rar valoreaza GEM_COINS banuti
+        // (ce trece de 1 e bonus si nu intra la stelele nivelului)
         const dbl = doubleT > 0 ? 2 : 1;
-        if (dbl === 2) { coinCount++; extraCoins++; }
-        if (c.rare) runRare++;
-        const val = (c.rare ? 25 : 5) * combo * dbl;
-        coinPoints += val;
-        combo = Math.min(TUNE.comboMax, combo + 1);
-        comboT = TUNE.comboWindow;
+        const got = (c.rare ? GEM_COINS : 1) * dbl;
+        if (got > 1) { coinCount += got - 1; extraCoins += got - 1; }
+        if (c.rare) { runRare++; floats.push({ x: c.x, y: c.y - 18, txt: '+' + got + ' \u{1F7E1}', col: '#00ffff', life: 0.9, max: 0.9 }); }
+        coinPoints += (c.rare ? 25 : 5) * dbl;
+        if (!c.rare) addStreak();
         sfx(c.rare ? 'rare' : 'coin');
         burst(c.x, c.y, c.rare ? '#00ffff' : '#ffd700', c.rare ? 12 : 5);
       }
     }
+    missCoins();
 
     for (const p of powerups) {
       const dx = p.x - ccx, dy = p.y - ccy;
@@ -1633,15 +1676,10 @@
       }
     }
 
-    for (const p of portals) {
-      const dx = p.x - ccx, dy = p.y - ccy;
-      if (dx*dx + dy*dy < 52*52) {
-        p.used = true;
-        triggerPortal();
-      }
-    }
-
     for (const pt of particles) { pt.x += pt.vx * rdt; pt.y += pt.vy * rdt; pt.life -= rdt; }
+    // textele „+5” urca si se sting
+    for (const f of floats) { f.y -= 46 * rdt; f.life -= rdt; }
+    floats = floats.filter(f => f.life > 0);
     particles = particles.filter(pt => pt.life > 0);
 
     if (shake > 0) shake -= rdt * 30;
@@ -1670,7 +1708,8 @@
   //  HIVE QUEEN - roi de drone, perechi de ace, rafale de ace, drona + ac
   //  CRUSHER    - ziduri, raze alternante, perechi de ziduri, zid + raza
   // Atacurile vin amestecate (sac, fara repetare), cu numar/ritm variabil; de la jumatatea luptei
-  // (sau dupa 8 s la niveluri) boss-ul intra in ENRAGED: mai rapid, raze care urmaresc, atacuri imprumutate.
+  // (sau dupa 8 s la niveluri) boss-ul intra in ENRAGED: mai rapid, raze care urmaresc - tot cu atacurile LUI.
+  // Ce boss vine e la intamplare (nextBossIdx), nu intr-o ordine fixa.
   const BOSSES = [
     { id: 'sentinel', name: 'SENTINEL',   col: '#ff2d95', atks: ['beam', 'orbs', 'zigzag', 'beamorb'] },
     { id: 'hive',     name: 'HIVE QUEEN', col: '#ffb300', atks: ['swarm', 'stingers', 'barrage', 'swarmsting'] },
@@ -1678,8 +1717,20 @@
     //  SOLARIS (1.6, lumea 3 + endless) - mingi de foc care ricoseaza, meteoriti, coloane de foc, eclipsa
     { id: 'solaris',  name: 'SOLARIS',    col: '#ffb020', atks: ['bounce', 'meteors', 'flares', 'eclipse'] },
   ];
-  // in faza ENRAGED boss-ul mai "imprumuta" atacuri simple de la ceilalti
-  const BOSS_BORROW = ['beam', 'orbs', 'zigzag', 'swarm', 'stingers', 'barrage', 'walls'];
+  // ordinea boss-ilor: sac amestecat - toti 4 apar inainte sa se repete, niciunul de 2 ori la rand
+  // (nici intre runde). Math.random, nu R(): alegerea nu schimba harta nivelurilor cu seed
+  let bossBag = [], lastBossId = null;
+  function nextBossIdx() {
+    if (!bossBag.length) {
+      const g = BOSSES.map((_, i) => i);
+      for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
+      if (BOSSES[g[g.length - 1]].id === lastBossId) [g[0], g[g.length - 1]] = [g[g.length - 1], g[0]];
+      bossBag = g;
+    }
+    const i = bossBag.pop();
+    lastBossId = BOSSES[i].id;
+    return i;
+  }
   const BOSS_FIRST_T = 45, BOSS_EVERY_T = 75; // endless: secunde de joc NORMAL pana la boss (nu metri)
   const BOSS_X = () => W - 78;
   const BOSS_WALL_W = 26;
@@ -1708,11 +1759,6 @@
   const bossHalf = top => top ? [TUNE.floorH, H / 2 - 6] : [H / 2 + 6, H - TUNE.floorH];
   // atacurile vin dintr-un "sac" amestecat: toate apar, niciunul de 2 ori la rand
   function pickBossAtk(b) {
-    if (b.rage && R() < 0.3) {
-      const pool = BOSS_BORROW.filter(k => !b.def.atks.includes(k));
-      const k = pool[Math.floor(R() * pool.length)];
-      if (k !== b.last) return k;
-    }
     if (!b.bag.length) {
       const g = b.def.atks.slice();
       for (let i = g.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
@@ -2012,6 +2058,7 @@
     if (mode === 'daily') submitDaily(score());
     persist();
     maybeShowAd(); // interstitial la fiecare a 3-a moarte (daca nu a cumparat remove ads)
+    rewardPrepare(); // rewarded pentru REVIVE / 2X COINS se incarca acum, nu in timpul jocului
   }
 
   // reinviere dupa reclama rewarded: continua ACEEASI runda (scor/distanta pastrate)
@@ -2478,24 +2525,126 @@
   }
 
   // poarta warp: inel verde pe jumatatea de sus/jos, sageata spre sina opusa
+  // POARTA WARP: portal-vartej in jumatatea ta de pista; in cealalta jumatate se vede iesirea
+  // (portal-fantoma) cu sageti spre sina pe care aterizezi. Cand treci, intrarea se strange si dispare,
+  // iar iesirea se aprinde scurt. Totul e calculat din tNow (fara stare / numere aleatoare).
   function drawWarp(o) {
-    const cy = o.top ? (TUNE.floorH + H / 2) / 2 : (H / 2 + H - TUNE.floorH) / 2;
+    const C = '#00ff9d';
     const rh = (H / 2 - TUNE.floorH) / 2 - 6;
-    const pulse = 0.8 + 0.2 * Math.sin(tNow * 8);
+    const cyIn = o.top ? (TUNE.floorH + H / 2) / 2 : (H / 2 + H - TUNE.floorH) / 2;
+    const cyOut = H - cyIn;
+    const dir = o.top ? 1 : -1;            // spre sina opusa (unde ajungi)
+    const k = o.used ? Math.min(1, (tNow - (o.usedAt || tNow)) / 0.35) : 0; // 0..1 cat s-a strans
+    const t = tNow;
     ctx.save();
-    ctx.globalAlpha = o.used ? 0.3 : 1;
-    ctx.shadowBlur = 18; ctx.shadowColor = '#00ff9d';
-    ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(o.x, cy, 13, rh, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(0,255,157,' + (0.12 * pulse).toFixed(3) + ')';
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    // sageti spre sina opusa
-    ctx.fillStyle = '#b9ffe2';
-    const dir = o.top ? 1 : -1;
-    for (let i = 0; i < 2; i++) {
-      const ay = cy + dir * (i * 16 - 8 + ((tNow * 30) % 16));
-      ctx.beginPath(); ctx.moveTo(o.x - 6, ay - dir * 4); ctx.lineTo(o.x + 6, ay - dir * 4); ctx.lineTo(o.x, ay + dir * 4); ctx.closePath(); ctx.fill();
+
+    // ---- IESIREA (fantoma in cealalta jumatate) ----
+    const outFlash = o.used ? Math.max(0, 1 - (tNow - (o.usedAt || tNow)) / 0.6) : 0;
+    const outA = o.used ? outFlash : 0.38 + 0.08 * Math.sin(t * 5);
+    if (outA > 0.01) {
+      ctx.globalAlpha = outA;
+      ctx.strokeStyle = C; ctx.lineWidth = 2;
+      ctx.shadowBlur = outFlash > 0 ? 24 * outFlash : 0; ctx.shadowColor = C; // stralucire doar la aprindere (shadowBlur e scump pe telefon)
+      ctx.setLineDash([6, 7]); ctx.lineDashOffset = t * 30;
+      ctx.beginPath(); ctx.ellipse(o.x, cyOut, 13, rh * 0.86, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      if (outFlash > 0) {
+        ctx.fillStyle = 'rgba(0,255,157,' + (0.35 * outFlash).toFixed(3) + ')';
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      // sageti care pleaca din iesire spre sina pe care aterizezi
+      ctx.fillStyle = '#b9ffe2';
+      for (let i = 0; i < 3; i++) {
+        const ph = (t * 1.6 + i / 3) % 1;
+        const ay = cyOut + dir * (-rh * 0.5 + ph * rh * 1.0);
+        ctx.globalAlpha = outA * Math.sin(ph * Math.PI) * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(o.x - 6, ay - dir * 4); ctx.lineTo(o.x, ay + dir * 3); ctx.lineTo(o.x + 6, ay - dir * 4);
+        ctx.lineTo(o.x + 6, ay - dir * 1); ctx.lineTo(o.x, ay + dir * 6); ctx.lineTo(o.x - 6, ay - dir * 1);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // ---- INTRAREA (vartejul) ----
+    if (k < 1) {
+      const s = 1 - k * k;                 // se strange intr-o linie
+      const rx = 19 * s, ry = rh * (1 - k * 0.25);
+      ctx.globalAlpha = 1 - k;
+      // miez: gradient radial intins pe verticala (centru intunecat, margine verde)
+      ctx.save();
+      ctx.translate(o.x, cyIn); ctx.scale(1, ry / Math.max(1, rx));
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(1, rx));
+      const pulse = 0.85 + 0.15 * Math.sin(t * 7);
+      g.addColorStop(0, 'rgba(0,18,12,0.95)');
+      g.addColorStop(0.45, 'rgba(0,60,40,0.75)');
+      g.addColorStop(0.8, 'rgba(0,255,157,' + (0.35 * pulse).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(0,255,157,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1, rx), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // dungi de vartej care se rasucesc spre centru
+      ctx.strokeStyle = '#7dffcf'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i++) {
+        const a0 = t * 3.2 + i * (Math.PI * 2 / 5);
+        ctx.globalAlpha = (1 - k) * 0.7;
+        ctx.beginPath();
+        for (let j = 0; j <= 10; j++) {
+          const f = j / 10, r = 0.95 - f * 0.8, a = a0 + f * 2.4;
+          const px = o.x + Math.cos(a) * rx * r, py = cyIn + Math.sin(a) * ry * r;
+          if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // scantei trase in portal
+      ctx.fillStyle = '#d6fff0';
+      for (let i = 0; i < 8; i++) {
+        const ph = (t * 0.9 + i / 8) % 1, a = i * 2.39 + t * 0.6;
+        const r = 1.9 - ph * 1.6;
+        ctx.globalAlpha = (1 - k) * Math.sin(ph * Math.PI) * 0.9;
+        ctx.fillRect(o.x + Math.cos(a) * rx * r - 1.5, cyIn + Math.sin(a) * ry * Math.min(1, r) - 1.5, 3, 3);
+      }
+
+      // margine: inel plin stralucitor + doua inele punctate care se rotesc in sens opus
+      ctx.globalAlpha = 1 - k;
+      ctx.shadowBlur = 18; ctx.shadowColor = C;
+      ctx.strokeStyle = C; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(o.x, cyIn, Math.max(0.5, rx), ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2; ctx.strokeStyle = '#b9ffe2';
+      ctx.setLineDash([3, 9]); ctx.lineDashOffset = -t * 60;
+      ctx.beginPath(); ctx.ellipse(o.x, cyIn, Math.max(0.5, rx - 5), Math.max(1, ry - 7), 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = (1 - k) * 0.55; ctx.strokeStyle = C; ctx.lineWidth = 1.5;
+      ctx.setLineDash([14, 10]); ctx.lineDashOffset = t * 40;
+      ctx.beginPath(); ctx.ellipse(o.x, cyIn, rx + 6, ry + 5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // emitatoare metalice sus si jos (poarta construita, nu doar un cerc)
+      ctx.globalAlpha = 1 - k;
+      for (const sy of [-1, 1]) {
+        const ey = cyIn + sy * (ry + 3);
+        ctx.fillStyle = '#1b2d3a';
+        ctx.fillRect(o.x - 15, ey - 4, 30, 8);
+        ctx.fillStyle = '#3b5566';
+        ctx.fillRect(o.x - 15, ey - 4, 30, 2);
+        ctx.fillStyle = 'rgba(0,255,157,0.35)';
+        ctx.fillRect(o.x - 7, ey - 3, 14, 6);
+        ctx.fillStyle = '#c8ffe9';
+        ctx.fillRect(o.x - 4, ey - 1.5, 8, 3);
+      }
+
+      // simbolul gravitatiei inversate in mijloc: sageata spre sina opusa
+      ctx.globalAlpha = (1 - k) * (0.75 + 0.25 * Math.sin(t * 6));
+      ctx.fillStyle = '#eafff6';
+      const by = cyIn + dir * Math.sin(t * 4) * 3;
+      ctx.beginPath();
+      ctx.moveTo(o.x, by + dir * 9);
+      ctx.lineTo(o.x - 6, by + dir * 1); ctx.lineTo(o.x - 2.2, by + dir * 1);
+      ctx.lineTo(o.x - 2.2, by - dir * 9); ctx.lineTo(o.x + 2.2, by - dir * 9);
+      ctx.lineTo(o.x + 2.2, by + dir * 1); ctx.lineTo(o.x + 6, by + dir * 1);
+      ctx.closePath(); ctx.fill();
     }
     ctx.restore();
   }
@@ -2685,7 +2834,7 @@
     ctx.restore();
   }
 
-  // SENTINEL: drona-varf de sageata, placi metalice, vizor cu nucleu care urmareste jucatorul
+  // SENTINEL: drona-varf de sageata, placi metalice, vizor cu ochi simetric (nu mai urmareste jucatorul)
   function drawSentinel(charge, bx, by) {
     // propulsoare (spre dreapta)
     const fl = 12 + Math.sin(tNow * 34) * 4;
@@ -2716,12 +2865,17 @@
     // vizor + nucleu
     ctx.fillStyle = '#05060f';
     ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(-10, -9); ctx.lineTo(6, -9); ctx.lineTo(6, 9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill();
-    const ey = Math.max(-5, Math.min(5, (player.y + TUNE.playerSize / 2 - by) * 0.03));
+    // ochi simetric fata de axa dronei (y = 0): migdala centrata in vizor, nucleu alb in mijloc;
+    // la incarcarea atacului se deschide (mai inalt) si se albeste
+    const eh = 5.5 + charge * 2, ex = -12;
     ctx.shadowBlur = 14; ctx.shadowColor = '#ff2d95';
     ctx.fillStyle = charge > 0 ? 'rgb(255,' + Math.floor(45 + 180 * (1 - charge)) + ',149)' : '#ff2d95';
-    ctx.beginPath(); ctx.ellipse(-10, ey, 7 + charge * 2, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ex - 11, 0); ctx.quadraticCurveTo(ex, -eh * 2, ex + 11, 0); ctx.quadraticCurveTo(ex, eh * 2, ex - 11, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 8; ctx.shadowColor = '#ffffff';
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(-12, ey - 1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex, 0, 2.4 + charge * 1.2, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
   }
 
@@ -3149,22 +3303,6 @@
       }
     }
 
-    for (const p of portals) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.a);
-      for (let i = 0; i < 6; i++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.fillStyle = EFFECTS[i % EFFECTS.length].color;
-        ctx.fillRect(34, -5, 14, 10);
-      }
-      ctx.restore();
-      ctx.font = 'bold 12px Courier New';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('?', p.x, p.y + 4);
-    }
-
     for (const c of coins) {
       const pulse = 1 + Math.sin(tNow * 6 + c.x * 0.05) * 0.12;
       if (c.rare) {
@@ -3243,6 +3381,11 @@
       ctx.fillStyle = pt.color;
       ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
     }
+    ctx.textAlign = 'center';
+    for (const f of floats) {
+      ctx.globalAlpha = Math.min(1, f.life / f.max * 1.6);
+      neonText(f.txt, f.x, f.y, 17, f.col);
+    }
     ctx.globalAlpha = 1;
 
     // BLACKOUT / eclipsa: totul se intuneca in afara unui cerc in jurul tau; obstacolele raman slab vizibile,
@@ -3291,7 +3434,8 @@
         roundRect(W/2 - 75, 46, Math.max(4, 150 * frac), 5, 2.5); ctx.fill();
       }
 
-      if (combo > 1) neonText('COMBO x' + combo, W/2, 66, 14, '#ffd700');
+      if (streak >= 2) neonText('STREAK ' + streak, W/2, 66, 14, '#ffd700');
+      else if (streakLostT > 0) neonText('STREAK LOST', W/2, 66, 14, '#ff3d6e');
 
       if (boss) {
         // bara boss-ului (in dreapta sus): timpul ramas / progresul pana la finish
@@ -3615,56 +3759,57 @@
 
   // ---------- REVEAL LADA (claw machine cu bile de sticla) ----------
   // bila de sticla neon; openAmt 0..1 = jumatatile se despart la reveal
-  function drawCrateBox(x, y, sz, col, glow, openAmt) {
+  function drawCrateBox(x, y, sz, col, glow, openAmt, onCtx) {
+    const g2 = onCtx || ctx;
     openAmt = openAmt || 0;
     const r = sz / 2;
     const split = openAmt * r * 1.25;
     if (glow > 0) {
-      ctx.globalAlpha = Math.min(0.85, glow);
-      const gr = ctx.createRadialGradient(x, y, sz * 0.18, x, y, sz * 1.6);
+      g2.globalAlpha = Math.min(0.85, glow);
+      const gr = g2.createRadialGradient(x, y, sz * 0.18, x, y, sz * 1.6);
       gr.addColorStop(0, 'rgba(255,230,150,0.9)');
       gr.addColorStop(1, 'rgba(255,150,0,0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.arc(x, y, sz * 1.6, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
+      g2.fillStyle = gr;
+      g2.beginPath(); g2.arc(x, y, sz * 1.6, 0, Math.PI * 2); g2.fill();
+      g2.globalAlpha = 1;
     }
     const rim = shade(col, -70);
     const halfBall = (top) => {
-      ctx.save();
-      ctx.translate(x, y + (top ? -split : split));
-      ctx.beginPath();
-      if (openAmt > 0.01) { ctx.arc(0, 0, r, top ? Math.PI : 0, top ? Math.PI * 2 : Math.PI); ctx.closePath(); }
-      else ctx.arc(0, 0, r, 0, Math.PI * 2);
-      const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.12);
+      g2.save();
+      g2.translate(x, y + (top ? -split : split));
+      g2.beginPath();
+      if (openAmt > 0.01) { g2.arc(0, 0, r, top ? Math.PI : 0, top ? Math.PI * 2 : Math.PI); g2.closePath(); }
+      else g2.arc(0, 0, r, 0, Math.PI * 2);
+      const g = g2.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.12);
       g.addColorStop(0, shade(col, 80));
       g.addColorStop(0.5, col);
       g.addColorStop(1, shade(col, -60));
-      ctx.fillStyle = g;
-      ctx.globalAlpha = 0.94;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1.5, sz * 0.05);
-      ctx.stroke();
-      ctx.restore();
+      g2.fillStyle = g;
+      g2.globalAlpha = 0.94;
+      g2.fill();
+      g2.globalAlpha = 1;
+      g2.strokeStyle = rim; g2.lineWidth = Math.max(1.5, sz * 0.05);
+      g2.stroke();
+      g2.restore();
     };
     if (openAmt > 0.01) { halfBall(false); halfBall(true); }
     else halfBall(true); // inchisa = o singura sfera intreaga
     // reflexii de sticla (sus)
-    ctx.save();
-    ctx.translate(x, y - split);
-    ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.8;
-    ctx.beginPath(); ctx.ellipse(-r * 0.36, -r * 0.42, r * 0.2, r * 0.11, -0.6, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.35;
-    ctx.beginPath(); ctx.ellipse(-r * 0.05, -r * 0.64, r * 0.1, r * 0.05, -0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    g2.save();
+    g2.translate(x, y - split);
+    g2.fillStyle = '#ffffff';
+    g2.globalAlpha = 0.8;
+    g2.beginPath(); g2.ellipse(-r * 0.36, -r * 0.42, r * 0.2, r * 0.11, -0.6, 0, Math.PI * 2); g2.fill();
+    g2.globalAlpha = 0.35;
+    g2.beginPath(); g2.ellipse(-r * 0.05, -r * 0.64, r * 0.1, r * 0.05, -0.3, 0, Math.PI * 2); g2.fill();
+    g2.restore();
     // arc de reflexie jos
-    ctx.save();
-    ctx.translate(x, y + split);
-    ctx.globalAlpha = 0.28; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, sz * 0.045);
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.74, Math.PI * 0.28, Math.PI * 0.72); ctx.stroke();
-    ctx.restore();
-    ctx.globalAlpha = 1;
+    g2.save();
+    g2.translate(x, y + split);
+    g2.globalAlpha = 0.28; g2.strokeStyle = '#ffffff'; g2.lineWidth = Math.max(1.2, sz * 0.045);
+    g2.beginPath(); g2.arc(0, 0, r * 0.74, Math.PI * 0.28, Math.PI * 0.72); g2.stroke();
+    g2.restore();
+    g2.globalAlpha = 1;
   }
 
   function drawClaw(cx, clawY, closed) {
@@ -3703,24 +3848,6 @@
     ctx.restore();
   }
 
-  // piedestal neon pentru prezentarea bilei (cadrul 6 din mockup)
-  function drawPedestal(x, y, a) {
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.shadowBlur = 12; ctx.shadowColor = '#ff2d95';
-    ctx.strokeStyle = '#ff2d95'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x - 36, y + 14);
-    ctx.lineTo(x - 26, y);
-    ctx.lineTo(x + 26, y);
-    ctx.lineTo(x + 36, y + 14);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255,45,149,0.15)';
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
   // raze colorate + stelute in jurul bilei prezentate
   function drawSparks(x, y, a) {
     const cols = ['#00e5ff', '#ff2d95', '#ffd700'];
@@ -3750,7 +3877,134 @@
   }
 
   const easeIO = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  // marimea bilei cand e adusa in fata ecranului
+  const crateBigS = () => Math.max(110, Math.min(220, Math.min(W, H) * 0.34));
+
+  // bila adusa in fata ecranului: tremura, crapa pe la mijloc si se deschide cu lumina dinauntru
+  // (lumina are culoarea raritatii: un mic indiciu inainte de card)
+  function drawFrontBall(b, col, glow, openAmt, seam, lightCol) {
+    const r = b.s / 2;
+    if (openAmt > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, openAmt * 1.3);
+      const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * (0.5 + openAmt * 1.5));
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.35, lightCol);
+      g.addColorStop(1, lightCol + '00');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(b.x, b.y, r * (0.5 + openAmt * 1.5), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      const k = b.s / 44;
+      ctx.scale(k, k);
+      drawSparks(0, 0, Math.min(1, openAmt * 1.5));
+      ctx.restore();
+    }
+    drawCrateBox(b.x, b.y, b.s, col, glow, openAmt);
+    if (seam > 0.01 && openAmt < 0.05) {
+      // crapatura de lumina pe ecuator (partea din fata a cercului), cu fire de lumina care scapa
+      ctx.save();
+      ctx.globalAlpha = 0.25 + 0.75 * seam;
+      ctx.shadowBlur = 6 + 18 * seam; ctx.shadowColor = lightCol;
+      ctx.strokeStyle = '#fffbe6'; ctx.lineCap = 'round';
+      ctx.lineWidth = 1 + 3 * seam;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, r * 0.97, r * 0.14, 0, 0, Math.PI); ctx.stroke();
+      ctx.lineWidth = 1 + seam;
+      for (let i = 0; i < 6; i++) {
+        const a = (i + 0.5) / 6 * Math.PI;
+        const px = b.x + Math.cos(a) * r * 0.97, py = b.y + Math.sin(a) * r * 0.14;
+        const len = r * (0.12 + 0.28 * seam) * (0.6 + 0.4 * Math.sin(tNow * 9 + i * 2.1));
+        const up = i % 2 ? -1 : 1;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (i - 2.5) * 1.5, py + up * len); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
   const lerp = (a, b, t) => a + (b - a) * t;
+
+  // ---- gramada de bile din claw machine ----
+  // trei straturi: spate (bile mai mici, mai sus, mai intunecate), mijloc (aici sta bila-premiu)
+  // si fata, ca gramada sa para adanca si plina. Bilele care nu se misca niciodata se deseneaza
+  // o singura data pe cate un canvas ascuns pe strat; pe fiecare frame se redeseneaza doar cele
+  // de langa gheara (cateva zeci, nu sute) - fara lag pe telefon.
+  const PILE_PAL = ['#ff2d7a', '#2f7bff', '#12d15e', '#ffb300', '#9d3cff', '#00cfe0', '#ff5a3c', '#d5008f'];
+  const PILE_LAYERS = [
+    { r: 1.0,  hk: 1.0,  dark: 0.48, sh: -24, push: 0 },    // spate
+    { r: 1.12, hk: 0.9,  dark: 0.22, sh: -8,  push: 0.75 }, // mijloc
+    { r: 1.24, hk: 0.76, dark: 0,    sh: 0,   push: 1 },    // fata
+  ];
+  let pileCache = null;
+  const pileJit = k => { const s = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+  function drawPileBall(b, onCtx) {
+    const g2 = onCtx || ctx;
+    drawCrateBox(b.x, b.y, b.r * 2, b.col, 0, 0, g2);
+    if (b.dark > 0) {
+      g2.fillStyle = 'rgba(5,6,18,' + b.dark + ')';
+      g2.beginPath(); g2.arc(b.x, b.y, b.r + 0.5, 0, Math.PI * 2); g2.fill();
+    }
+  }
+  function buildCratePile(ccx, glassX, glassY, glassW, glassH, boxS) {
+    const key = [W, H, DPR, ccx, glassX, glassY, glassW, glassH, boxS].join('|');
+    if (pileCache && pileCache.key === key) return pileCache;
+    const rB = boxS / 2;
+    const floorY = glassY + glassH - 2;
+    const pileH = Math.max(88, Math.min(240, glassH * 0.36));
+    const half = glassW / 2;
+    // varful fiecarui strat: bombat la mijloc, cu cateva denivelari
+    const surf = (li, x) => {
+      const u = (x - ccx) / half;
+      return pileH * PILE_LAYERS[li].hk * (1 - 0.3 * u * u)
+        + pileH * (0.05 * Math.sin(u * 6.3 + li * 1.7) + 0.03 * Math.sin(u * 13 + li * 4.1));
+    };
+    // bila-premiu: in stratul din mijloc, cam la nivelul varfului stratului din fata,
+    // ca gheara sa intre in gramada dupa ea
+    const targetX = ccx, targetY = floorY - surf(2, ccx) + boxS * 0.2;
+    const grabY = targetY - boxS * 0.5 - 4;
+    const maxReach = Math.max(grabY + 38, targetY + boxS * 0.5 + 1);
+    const layers = PILE_LAYERS.map((L, li) => {
+      const r0 = rB * L.r, dxs = r0 * 1.84, dys = r0 * 1.6;
+      const all = [];
+      for (let k = 0; k < 40; k++) {
+        const yRow = floorY - r0 * 0.85 - k * dys;
+        if (floorY - yRow > pileH * L.hk * 1.2 + r0) break;
+        const off = (k % 2) * dxs / 2 + li * dxs * 0.37;
+        for (let i = 0, x = glassX - r0 * 0.6 - dxs + off; x < glassX + glassW + r0 * 0.6; i++, x += dxs) {
+          const id = li * 5000 + k * 97 + i * 7;
+          const bx = x + (pileJit(id + 1) - 0.5) * r0 * 0.35;
+          const by = yRow + (pileJit(id + 2) - 0.5) * r0 * 0.3;
+          const r = r0 * (0.9 + pileJit(id + 3) * 0.2);
+          if (bx < glassX - r || bx > glassX + glassW + r) continue;
+          if (floorY - by + r * 0.45 > surf(li, bx)) continue;
+          if (li === 1 && Math.hypot(bx - targetX, by - targetY) < (r + rB) * 0.8) continue; // locul premiului
+          const col = shade(PILE_PAL[Math.floor(pileJit(id + 4) * PILE_PAL.length)], L.sh);
+          all.push({ x: bx, y: by, r, col, dark: L.dark });
+        }
+      }
+      all.sort((p, q) => p.y - q.y); // de sus in jos: bilele de jos stau in fata celor de deasupra
+      // „vii” = cele pe care gheara le poate atinge sau care cad in golul lasat de premiu
+      const dyn = [], still = [];
+      for (const c of all) {
+        const dx = c.x - ccx;
+        const live = L.push > 0 && ((Math.abs(dx) < c.r + 44 && c.y - c.r < maxReach + 2)
+          || Math.hypot(dx, c.y - targetY) < boxS * 2.6);
+        (live ? dyn : still).push(c);
+      }
+      return { dyn, still, push: L.push };
+    });
+    const cy0 = Math.max(glassY, floorY - pileH * 1.25 - rB * 3);
+    const ch = glassY + glassH - cy0;
+    for (const Ly of layers) {
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.ceil(glassW * DPR)); cv.height = Math.max(1, Math.ceil(ch * DPR));
+      const c2 = cv.getContext('2d');
+      c2.setTransform(DPR, 0, 0, DPR, -glassX * DPR, -cy0 * DPR);
+      for (const c of Ly.still) drawPileBall(c, c2);
+      Ly.cv = cv;
+    }
+    pileCache = { key, layers, targetX, targetY, grabY, floorY, pileH, cx0: glassX, cy0, cw: glassW, ch };
+    return pileCache;
+  }
 
   function renderCrate() {
     if (!crateResult) { state = S.MENU; return; }
@@ -3818,118 +4072,118 @@
       ctx.fillStyle = '#141836';
       ctx.fillRect(ccx - 162, pitY + 2, 324, 12);
 
-      // ---- gramada de bile de sticla (spate -> fata) ----
-      const PAL2 = ['#ff2d7a', '#2f7bff', '#12d15e', '#ffb300', '#9d3cff', '#00cfe0', '#ff5a3c', '#d5008f'];
-      const rB = boxS / 2;
-      const floorY = glassY + glassH - 2; // bilele stau pe fundul sticlei, nu peste rama
-      const jit = k => { const s = Math.sin(k * 12.9898) * 43758.5453; return s - Math.floor(s); };
-      // bile mari, gramada plina; latimi relative la sticla ca sa nu iasa din vitrina
-      const wMax = glassW - boxS * 1.6 - 14;
-      const rowsDef = [
-        { n: 13, w: wMax,        r: rB * 1.32, up: 0.00, d: 0 },
-        { n: 11, w: wMax * 0.86, r: rB * 1.26, up: 0.90, d: 1 },
-        { n: 8,  w: wMax * 0.62, r: rB * 1.22, up: 1.78, d: 2 },
-        { n: 5,  w: wMax * 0.40, r: rB * 1.18, up: 2.62, d: 3 },
-        { n: 3,  w: wMax * 0.22, r: rB * 1.15, up: 3.44, d: 3 },
-      ];
-      const backRow = [], frontRow = [];
-      rowsDef.forEach((row, ri) => {
-        const y = floorY - row.up * boxS * 0.6 - row.r;
-        for (let i = 0; i < row.n; i++) {
-          const fx = row.n === 1 ? 0 : (i / (row.n - 1) - 0.5);
-          const x = ccx + fx * row.w + jit(ri * 7 + i + 1) * 12 - 6;
-          const col = shade(PAL2[(ri * 3 + i * 2) % PAL2.length], -row.d * 14);
-          (row.d <= 1 ? frontRow : backRow).push({
-            x, y: y + jit(ri + i * 3 + 2) * 7 - 3.5,
-            r: row.r * (0.9 + jit(ri * 5 + i * 11 + 3) * 0.2),
-            col });
-        }
-      });
-      // bila-tinta pe crestet + doua bile din fata care o flancheaza (acopera gheara)
-      const targetX = ccx, targetY = floorY - 4.35 * boxS * 0.6 - rB;
-      const crownFront = [
-        { x: ccx - boxS * 0.72, y: targetY + boxS * 0.36, r: rB * 1.30, col: PAL2[2] },
-        { x: ccx + boxS * 0.72, y: targetY + boxS * 0.32, r: rB * 1.34, col: PAL2[5] },
-      ];
-      const drawPile = arr => { for (const c of arr) drawCrateBox(c.x, c.y, c.r * 2, c.col, 0); };
+      // ---- gramada de bile (3 straturi, desenata o data si tinuta in cache) ----
+      const pile = buildCratePile(ccx, glassX, glassY, glassW, glassH, boxS);
+      const { targetX, targetY } = pile;
+      const grabY = pile.grabY;                           // degetele ghearei in jurul premiului
+      const displayY = Math.min(topY + 66, grabY - 26);  // sus, cu bila in gheara
+      const carryY = cy => cy + boxS * 0.5 + 4;          // centrul bilei tinute in gheara
+      const bigS = crateBigS();
 
-      const grabY = targetY - boxS * 0.5;     // gheara intra in gramada pana la tinta
-      const displayY = Math.min(topY + 66, grabY - 26); // sus, cu bila in gheara (cadrul 5)
-      const pedY = floorY - rB - 8;           // bila prezentata pe piedestal (cadrul 6)
-
-      // cei 6 timpi din mockup: idle -> coboara -> prinde -> ridica -> sus -> piedestal
-      let clawY, closed = 0, by = null, glow = 0, openAmt = 0, pileA = 1, pedA = 0, wobble = 0;
-      if (t < 0.35) {                         // 1: gheara sta sus, gramada plina
+      // idle -> intra in gramada -> strange -> scoate bila -> bila zboara in fata -> suspans -> se deschide
+      let clawY = topY, closed = 0, ball = null, front = null;
+      let glow = 0, openAmt = 0, seam = 0, dimA = 0;
+      if (t < CT.idle) {
         clawY = topY;
-      } else if (t < 1.1) {                   // 2: coboara in morman
-        clawY = lerp(topY, grabY, easeIO((t - 0.35) / 0.75));
-      } else if (t < 1.5) {                   // 3: strange degetele pe bila
-        clawY = grabY; closed = (t - 1.1) / 0.4;
-      } else if (t < 2.45) {                  // 4-5: o ridica sus
-        const f = easeIO((t - 1.5) / 0.95);
-        clawY = lerp(grabY, displayY, f); closed = 1; by = clawY + boxS * 0.5 + 4;
-      } else if (t < 2.95) {                  // 6a: ii da drumul, bila cade pe piedestal
-        const f = (t - 2.45) / 0.5;
-        clawY = displayY; closed = 1 - f;
-        by = lerp(displayY + boxS * 0.5 + 4, pedY, f * f);
-        pileA = Math.max(0, 1 - f * 2.5);     // gramada dispare repede, inainte sa aterizeze bila
-        pedA = Math.min(1, f * 1.6);
-      } else if (t < 4.15) {                  // 6b: suspans - bila tremura, glow-ul creste incet
-        const ts = (t - 2.95) / 1.2;
-        clawY = lerp(displayY, topY, Math.min(1, (t - 2.95) / 0.5));
-        by = pedY; pileA = 0; pedA = 1;
-        glow = ts * 0.55;
-        wobble = Math.sin(t * 40) * 2.2 * ts;
-      } else {                                // 6c: se deschide incet, cu raze
-        const ts = (t - 4.15) / 0.75;
-        clawY = topY;
-        by = pedY; pileA = 0; pedA = 1;
-        glow = 0.55 + 0.45 * Math.min(1, ts);
-        openAmt = easeIO(Math.min(1, ts));
+      } else if (t < CT.down) {
+        clawY = lerp(topY, grabY, easeIO((t - CT.idle) / (CT.down - CT.idle)));
+      } else if (t < CT.close) {
+        clawY = grabY; closed = (t - CT.down) / (CT.close - CT.down);
+      } else if (t < CT.lift) {
+        clawY = lerp(grabY, displayY, easeIO((t - CT.close) / (CT.lift - CT.close)));
+        closed = 1;
+        ball = { x: ccx, y: carryY(clawY), s: boxS + 2 };
+      } else if (t < CT.fly) {
+        // gheara isi da drumul si urca; bila vine spre tine (creste) si se opreste in centrul ecranului
+        const f = (t - CT.lift) / (CT.fly - CT.lift);
+        clawY = lerp(displayY, topY, easeIO(Math.min(1, f * 1.4)));
+        closed = Math.max(0, 1 - f * 4);
+        const e = easeIO(f);
+        // creste odata cu drumul (vine spre tine), cu un mic „pop” peste marime la sosire
+        const pop = 1 + 0.1 * Math.sin(Math.PI * Math.max(0, (f - 0.7) / 0.3));
+        front = { x: lerp(ccx, W / 2, e), y: lerp(carryY(displayY), H / 2, e) - Math.sin(f * Math.PI) * 30,
+                  s: lerp(boxS + 2, bigS, e) * pop };
+        dimA = 0.7 * e;
+      } else if (t < CT.hold) {
+        // suspans: pluteste, tremura tot mai tare, crapatura de pe mijloc se aprinde
+        const ts = (t - CT.fly) / (CT.hold - CT.fly);
+        front = { x: W / 2 + Math.sin(t * 38) * bigS * 0.025 * ts,
+                  y: H / 2 + Math.sin((t - CT.fly) * 3.2) * 5, s: bigS };
+        glow = 0.15 + ts * 0.55; seam = ts; dimA = 0.7 + 0.08 * ts;
+      } else {
+        // se deschide: jumatatile se despart, lumina dinauntru
+        const ts = Math.min(1, (t - CT.hold) / (CRATE_T - CT.hold));
+        front = { x: W / 2, y: H / 2, s: bigS };
+        glow = 0.7 + 0.3 * ts; openAmt = easeIO(ts); seam = 1 - ts; dimA = 0.78 + 0.1 * ts;
       }
-      const grabbed = t >= 1.5;               // dupa prindere, tinta e purtata (ramane gol pe crestet)
+
+      // bilele din jur: gheara le da la o parte cand intra (cele din fata mai tare), ele urca putin
+      // una peste alta; cand se strange gheara tremura; dupa ce pleaca premiul, golul se umple
+      // (vecinii alunecă spre el si coboara), cu un mic recul
+      const reach = ball ? Math.max(clawY + 38, ball.y + ball.s / 2) : clawY + 38;
+      const sinceGrab = t - CT.close;
+      const placed = (c, k) => {
+        const dx = c.x - ccx;
+        const side = dx === 0 ? 1 : Math.sign(dx);
+        const depth = Math.max(0, Math.min(1, (reach - (c.y - c.r)) / (c.r * 1.4)));
+        const prox = Math.max(0, 1 - Math.abs(dx) / (c.r + 40));
+        let ox = side * boxS * 1.05 * depth * prox * k, oy = -boxS * 0.28 * depth * prox * k;
+        if (t >= CT.down - 0.15 && t < CT.close) ox += Math.sin(t * 46 + c.x) * 1.6 * prox * depth;
+        if (sinceGrab > 0) {
+          const hole = Math.max(0, 1 - Math.hypot(dx, c.y - targetY) / (boxS * 2.6));
+          const fill = 1 - Math.pow(1 - Math.min(1, sinceGrab / 0.6), 3);
+          oy += boxS * 0.45 * hole * (c.y < targetY ? 1 : 0.35) * fill * k;
+          ox -= side * boxS * 0.45 * hole * fill * k;
+          if (sinceGrab < 2) oy += boxS * 0.14 * hole * k * Math.exp(-5 * sinceGrab) * Math.sin(16 * sinceGrab);
+        }
+        return { x: c.x + ox, y: c.y + oy, r: c.r, col: c.col, dark: c.dark };
+      };
+      const drawLayer = li => {
+        const Ly = pile.layers[li];
+        ctx.drawImage(Ly.cv, pile.cx0, pile.cy0, pile.cw, pile.ch);
+        for (const c of Ly.dyn) drawPileBall(Ly.push > 0 ? placed(c, Ly.push) : c);
+      };
 
       // tot ce e in masina se decupeaza pe sticla: nimic nu iese din vitrina,
       // iar lantul ghearei porneste din tavanul vitrinei (nu peste titlu) - fix telefon
       ctx.save();
       roundRect(glassX, glassY, glassW, glassH, 12); ctx.clip();
-
-      // desen cu ordine pe adancime: fata acopera gheara cat e in morman
-      if (pileA > 0.01) {
-        ctx.globalAlpha = pileA;
-        drawPile(backRow);
-        if (!grabbed) {
-          drawCrateBox(targetX, targetY, boxS, crateResult.capCol, 0);
-          ctx.globalAlpha = 1;
-          drawClaw(ccx, clawY, closed);
-          ctx.globalAlpha = pileA;
-          drawPile(frontRow);
-          drawPile(crownFront);
-        } else {
-          drawPile(frontRow);
-          drawPile(crownFront);
-          ctx.globalAlpha = 1;
-          if (pedA > 0) drawPedestal(ccx, pedY + rB + 5, pedA);
-          if (by !== null) drawCrateBox(ccx, by, boxS + 2, crateResult.capCol, glow, openAmt);
-          drawClaw(ccx, clawY, closed);
-        }
-        ctx.globalAlpha = 1;
-      } else {
-        drawPedestal(ccx, pedY + rB + 5, 1);
-        if (glow > 0.12) drawSparks(ccx + wobble, by, Math.min(1, glow));
-        drawCrateBox(ccx + wobble, by, boxS + 2, crateResult.capCol, glow, openAmt);
-        drawClaw(ccx, clawY, closed);
-      }
+      // adancime: spate, mijloc, premiul + gheara, apoi stratul din fata (gheara intra in gramada)
+      drawLayer(0);
+      drawLayer(1);
+      if (t < CT.close) drawCrateBox(targetX, targetY, boxS + 2, crateResult.capCol, 0);
+      else if (ball) drawCrateBox(ball.x, ball.y, ball.s, crateResult.capCol, 0);
+      drawClaw(ccx, clawY, closed);
+      drawLayer(2);
+      // umbra: bilele de jos din gramada sunt mai intunecate (lumina vine de sus)
+      const fogTop = pile.floorY - pile.pileH * 0.6;
+      const fog = ctx.createLinearGradient(0, fogTop, 0, pile.floorY);
+      fog.addColorStop(0, 'rgba(4,5,16,0)');
+      fog.addColorStop(1, 'rgba(4,5,16,0.5)');
+      ctx.fillStyle = fog;
+      ctx.fillRect(glassX, fogTop, glassW, pile.floorY - fogTop + 4);
       ctx.restore(); // inchide decuparea pe sticla
 
       // panoul cu sanse: in dreapta masinii (centrat vertical pe ea); sub, doar daca nu incape
       if (sideRoom >= 150) drawChancePanel(ccx + 198, Math.max(28, 24 + pitY / 2 - 48));
       else drawChancePanel(ccx - 125, pitY + 32);
 
+      // bila adusa in fata: peste tot, cu masina intunecata in spate
+      if (dimA > 0) { ctx.fillStyle = 'rgba(4,4,14,' + dimA.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (front) drawFrontBall(front, crateResult.capCol, glow, openAmt, seam, rar.color);
+
     } else {
       // ---- 9-12: explozie + card de reveal ----
       const cx = W / 2, cy = H / 2;
       const rt = t - CRATE_T;
+
+      // continuarea bilei deschise: intunecarea se ridica, jumatatile zboara din ecran
+      if (rt < 0.45) {
+        const f = rt / 0.45;
+        ctx.fillStyle = 'rgba(4,4,14,' + (0.88 * (1 - f)).toFixed(3) + ')';
+        ctx.fillRect(0, 0, W, H);
+        drawCrateBox(cx, cy, crateBigS(), crateResult.capCol, 1 - f, 1 + f * f * 6);
+      }
 
       // raze rotative
       ctx.save();
@@ -4212,7 +4466,10 @@
   let last = performance.now();
   let cgLastState = -1;
   function loop(now) {
-    const dt = Math.min((now - last) / 1000, 0.033);
+    // la lag (cadre mai lungi de 33 ms, ex. dupa o reclama) jocul NU mai merge cu incetinitorul:
+    // in timpul jocului, timpul pierdut se recupereaza in pasi de cel mult 33 ms (maxim 0,1 s pe cadru)
+    let el = Math.min(Math.max(0, (now - last) / 1000), 0.1);
+    const dt = Math.min(el, 0.033);
     last = now;
     if (isCG && state !== cgLastState) {
       try {
@@ -4222,9 +4479,12 @@
       cgLastState = state;
     }
     update(dt);
+    for (el -= dt; el > 0.002 && state === S.PLAY; el -= 0.033) update(Math.min(el, 0.033));
     render();
     requestAnimationFrame(loop);
   }
+  // cand aplicatia revine (dupa o reclama / din fundal), ceasul cadrelor porneste de acum
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
   // ---------- INCALZIRE ----------
   // La primul run, codul de joc si efectele grafice (glow, gradienti) se compilau abia cand apareau
   // prima data -> primele secunde sacadate, iar limita de pas (33 ms) le transforma in "slow motion".
@@ -4236,16 +4496,16 @@
       const step = () => { player.inv = 99; update(1 / 60); render(); };
       const shift = list => { for (const o of list) o.x -= W * 0.45 + 60; };
       const place = (fn, c) => {
-        const o0 = obstacles.length, c0 = coins.length, p0 = powerups.length, q0 = portals.length;
+        const o0 = obstacles.length, c0 = coins.length, p0 = powerups.length;
         Math.random = () => c;
         try { fn(); } finally { Math.random = realRandom; }
-        shift(obstacles.slice(o0)); shift(coins.slice(c0)); shift(powerups.slice(p0)); shift(portals.slice(q0));
+        shift(obstacles.slice(o0)); shift(coins.slice(c0)); shift(powerups.slice(p0));
         step(); step();
       };
-      const clear = () => { obstacles = []; coins = []; powerups = []; portals = []; };
-      // obstacole clasice, monede, power-up, portal
+      const clear = () => { obstacles = []; coins = []; powerups = []; };
+      // obstacole clasice, monede, mystery box
       for (const c of [0.1, 0.45, 0.65, 0.74, 0.8, 0.9, 0.95]) { place(spawn, c); clear(); }
-      place(spawnPortal, 0.5); clear();
+      place(spawnTimedBox, 0.5); clear();
       // obstacole noi (rotor / bloc mobil / warp)
       for (const c of [0.1, 0.5, 0.9]) { place(() => spawnNew(W + 60), c); clear(); }
       // 1.6: pistoane, mystery box, power-up-urile noi
@@ -4269,7 +4529,7 @@
       // sunt sterse de clearRect inainte sa ajunga la GPU, acesta chiar se deseneaza (invizibil)
       for (const c of [0.1, 0.45, 0.74, 0.8, 0.95]) place(spawn, c);
       for (const c of [0.1, 0.5, 0.9]) place(() => spawnNew(W + 60), c);
-      place(spawnPortal, 0.5);
+      place(spawnTimedBox, 0.5);
       place(() => spawnPiston(W + 60), 0.5);
       startBoss(15, 2); boss.enter = 1; boss.rage = true;
       boss.atk = makeBossAtk(boss, 'wallbeam', false); boss.atk.t = 1.1;
