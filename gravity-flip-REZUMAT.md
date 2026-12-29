@@ -84,7 +84,7 @@ Notă tehnică: tool-ul de preview suspendă animația când tab-ul e în fundal
 
 ---
 
-## 2026-12-29 (după 1.6, necomis): mystery box, boss-i, streak, Gold Rush
+## 2026-12-29 → 1.7 (versionCode 8, commit 918c9d4, trimis la review pe Production): mystery box, boss-i, streak, Gold Rush
 
 - **Pe drum apare doar MYSTERY BOX.** Power-up-urile separate și portalurile au fost scoase; în locul lor apar cutii. Sacul vechi de power-up-uri și timerul portalurilor (`boxTimer`, `TUNE.boxEvery`) consumă `R()` la fel ca înainte, deci hărțile nivelurilor sunt identice (verificat 90/90).
 - **Cutia** (`MYSTERY`) dă 14 rezultate: 7 bune (gold, shield, magnet, ghost, 2X coins, slow-mo, jackpot), de 2 ori din 3, și 7 blesteme, fostele efecte de portal (hyper speed, 2X gravity, turbo, upside down, mirror, low gravity, blackout; 3,5–6 s, `MYSTERY_BAD_T`). Blestemele se numără la vechea statistică „portals”: realizările au acum textul „Get N box curses” și „Survive a box curse”.
@@ -105,3 +105,10 @@ Notă tehnică: tool-ul de preview suspendă animația când tab-ul e în fundal
   - Când treci, intrarea se strânge într-o linie și dispare în 0,35 s (`o.usedAt`), iar ieșirea se aprinde scurt.
   - Mecanica, hitbox-ul și hărțile sunt neschimbate. Strălucire (`shadowBlur`) doar pe inelul intrării și la aprinderea ieșirii.
 - **Boss-ul SENTINEL, ochiul (`drawSentinel`):** înainte ochiul se mișca sus/jos după jucător (±5 px, ieșea din vizor) și avea luciul alb în stânga-sus, deci nu era simetric. Acum e o migdală centrată pe axa dronei, cu nucleul alb în mijloc; la încărcarea atacului se deschide și se albește. Nu mai urmărește jucătorul.
+
+### Lansarea 1.7 (2026-12-29)
+- Commit `918c9d4`, NEîmpins pe GitHub (versiunea web de pe GitHub Pages e încă 1.6).
+- AAB semnat (versionCode 8), urcat pe Production cu numele „Gravity Breach 1.7” și notele din `store-assets/release-notes-1.7.txt`. Trimis la review; managed publishing e oprit, deci se publică singur după aprobare (full rollout).
+- La urcare, singurul avertisment: lipsește fișierul de deobfuscare (normal, nu folosim R8). Dispozitivele suportate sunt aceleași ca la 1.6.
+- 1.6 era deja live (173 de țări).
+- Descrierea din magazin e veche: 30 de niveluri, 15 skinuri, „Portal effects”, „Geometry Dash vibe”. Propunerea nouă e în `store-assets/description-1.7.txt`, NEaplicată.
